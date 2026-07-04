@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Env y secretos
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+credentials.json
+logon.csv
+
+# BD local
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Logs
+logs/*.log
+!logs/.gitkeep
+
+# Data local dev
+data/*.db
+data/*.sqlite
+!data/.gitkeep
+
+# Claude Code (config, comandos y docs de agentes - no versionar)
+.claude/
+CLAUDE.md
+**/CLAUDE.md

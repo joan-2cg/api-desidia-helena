@@ -1,0 +1,40 @@
+LICENCIA DE USO INTERNO
+
+Copyright (c) 2026 Subsecretaría de Defensa, Alcaldía de Medellín.
+
+Este código fuente y toda la documentación acompañante son propiedad de la
+Subsecretaría de Defensa de la Alcaldía de Medellín, Colombia, y han sido
+desarrollados bajo contrato de práctica académica por Joan Sebastián Cárdenas
+Gutiérrez con mentoría de Miguel Villegas Agudelo.
+
+Uso permitido:
+
+1. La Subsecretaría de Defensa y sus dependencias pueden usar, modificar y
+   distribuir este código internamente para el cumplimiento de sus funciones.
+2. Los servidores públicos y contratistas de la Alcaldía autorizados podrán
+   acceder al repositorio, ejecutar el software y proponer mejoras vía Pull
+   Request.
+
+Restricciones:
+
+1. Este software no se distribuye públicamente sin autorización expresa por
+   escrito de la Subsecretaría de Defensa.
+2. El código no puede ser usado con fines comerciales por terceros.
+3. Cualquier trabajo derivado debe mantener este aviso de copyright y esta
+   licencia.
+4. Los datos personales que este software procesa están sujetos a la Ley 1581
+   de 2012 (Habeas Data Colombia) y a las políticas internas de tratamiento de
+   datos de la Alcaldía de Medellín.
+
+Descargo de responsabilidad:
+
+Este software se distribuye "TAL CUAL", sin garantía de ningún tipo, expresa o
+implícita. Los autores no son responsables por daños derivados del uso o mal
+uso de este código.
+
+Contacto:
+
+Para uso externo o consultas sobre la licencia, contactar:
+
+- Joan Sebastián Cárdenas Gutiérrez — jcardenasgutierrez63@gmail.com
+- Miguel Villegas Agudelo — vía Teams (equipo Analítica Secretaría General)
