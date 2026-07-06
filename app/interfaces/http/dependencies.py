@@ -5,6 +5,7 @@ servicios reales** (Día 4). Ver app/infrastructure/CLAUDE.md.
 
 Cambio: en .env poner HELENA_GATEWAY_MODE=real. Nada más se toca.
 """
+
 from __future__ import annotations
 
 from typing import Annotated
@@ -34,9 +35,9 @@ def get_helena_gateway(
         return FakeHelenaGateway()
 
     # Modo real: lazy import para no cargar httpx/keyring innecesariamente.
-    import keyring  # type: ignore[import-not-found]
+    import keyring  # noqa: PLC0415
 
-    from app.infrastructure.helena.http_gateway import HelenaHttpGateway
+    from app.infrastructure.helena.http_gateway import HelenaHttpGateway  # noqa: PLC0415
 
     user = keyring.get_password(settings.keyring_service, "username") or ""
     pwd = keyring.get_password(settings.keyring_service, user) or ""

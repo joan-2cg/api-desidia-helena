@@ -10,10 +10,12 @@ Referencias:
   - RNF-01, RNF-02, RNF-03 (seguridad)
   - P-03, P-04 (preguntas abiertas: URL exacta + formato de fechas)
 """
+
 from __future__ import annotations
 
 import base64
 from datetime import date
+from http import HTTPStatus
 
 import httpx
 from tenacity import (
@@ -55,11 +57,11 @@ class HelenaHttpGateway:
         except httpx.HTTPError as e:
             raise HelenaUnavailable(str(e)) from e
 
-        if resp.status_code == 404:
+        if resp.status_code == HTTPStatus.NOT_FOUND:
             return None
-        if resp.status_code in (401, 403):
+        if resp.status_code in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN):
             raise HelenaAuthError(f"Auth error HTTP {resp.status_code}")
-        if resp.status_code >= 500:
+        if resp.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
             raise HelenaUnavailable(f"HTTP {resp.status_code}")
 
         # TODO(P-03, P-04): mapear resp.json() usando helena/schemas.py
@@ -86,14 +88,12 @@ class HelenaHttpGateway:
         async for attempt in AsyncRetrying(
             stop=stop_after_attempt(3),
             wait=wait_exponential(multiplier=1, min=1, max=8),
-            retry=retry_if_exception_type(
-                (httpx.TransportError, httpx.TimeoutException)
-            ),
+            retry=retry_if_exception_type((httpx.TransportError, httpx.TimeoutException)),
             reraise=True,
         ):
             with attempt:
                 resp = await self._client.get(path)
-                if 500 <= resp.status_code < 600:
+                if resp.status_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
                     raise httpx.HTTPError(f"HTTP {resp.status_code}")
                 return resp
         raise RuntimeError("Unreachable")

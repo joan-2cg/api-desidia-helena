@@ -5,8 +5,10 @@ Se inyecta por Depends() en los routers.
 
 Ver `CLAUDE.md` raíz §5 (decisiones firmes) y §20 (comandos).
 """
+
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
@@ -56,12 +58,7 @@ class Settings(BaseSettings):
         return self.db_url.replace("sqlite+aiosqlite://", "sqlite://")
 
 
-_settings: Settings | None = None
-
-
+@lru_cache
 def get_settings() -> Settings:
-    """Singleton. Se sobreescribe en tests con dependency_overrides."""
-    global _settings
-    if _settings is None:
-        _settings = Settings()
-    return _settings
+    """Singleton (cacheado). Se sobreescribe en tests con dependency_overrides."""
+    return Settings()

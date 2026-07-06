@@ -5,10 +5,11 @@ Ver:
   - docs/reference/Diseno_API_Integracion_Helena_Desidia.md §1
   - app/interfaces/CLAUDE.md
 """
+
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
@@ -19,7 +20,7 @@ from app.shared.logging import configure_logging, get_logger
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Ciclo de vida de la app: startup + shutdown."""
     settings = get_settings()
     configure_logging(settings.log_level)

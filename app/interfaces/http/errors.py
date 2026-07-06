@@ -5,6 +5,7 @@ Convierte DesidiaAPIError en JSON estándar:
 
 Ver app/interfaces/CLAUDE.md §"Manejo de errores".
 """
+
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
@@ -15,7 +16,7 @@ from app.domain.exceptions import DesidiaAPIError
 
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(DesidiaAPIError)
-    async def _handle_desidia(request: Request, exc: DesidiaAPIError) -> JSONResponse:
+    async def _handle_desidia(_request: Request, exc: DesidiaAPIError) -> JSONResponse:
         return JSONResponse(
             status_code=exc.http_status,
             content={
