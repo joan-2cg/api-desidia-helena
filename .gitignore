@@ -59,3 +59,8 @@ data/*.sqlite
 .claude/
 CLAUDE.md
 **/CLAUDE.md
+docs/GUIA_CLAUDE_CODE.md
+
+# Copia local de la BD legada de Desidia (432 MB, PII real - nunca al remoto)
+gestion_juridica.db
+_check_tables.py

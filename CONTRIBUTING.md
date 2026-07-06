@@ -4,10 +4,10 @@
 
 ## Antes de empezar
 
-1. Leer el `README.md` completo.
-2. Leer el `CLAUDE.md` de la raíz — resumen del proyecto para nuevos entrantes.
-3. Leer el `CLAUDE.md` de la carpeta específica donde vayas a tocar (por ejemplo, si toca `app/domain/`, leer `app/domain/CLAUDE.md`).
-4. Revisar `docs/architecture.md` si el cambio impacta arquitectura.
+1. Leer el `README.md` completo — decisiones firmes, roadmap y estructura del proyecto.
+2. Revisar `docs/architecture.md` — capas, dependencias entre ellas y patrones aplicados.
+3. Revisar `docs/glossary.md` si algún término del dominio jurídico no es claro.
+4. Si el cambio impacta una decisión ya tomada, revisar `docs/adr/` antes de proponer algo distinto.
 
 ## Flujo de trabajo
 
@@ -210,7 +210,7 @@ Antes de preguntar a Miguel o al equipo Helena:
 3. Buscar en el `docs/diario.md`.
 4. Buscar en el glosario.
 
-Si aún no está claro, preguntar por Teams. Registrar la pregunta en `CLAUDE.md` sección "Preguntas abiertas" para que quede rastreable.
+Si aún no está claro, preguntar por Teams. Registrar la pregunta como issue en GitHub (etiqueta `pregunta`) o como comentario en el PR relacionado, para que quede rastreable para todo el equipo.
 
 ---
 
