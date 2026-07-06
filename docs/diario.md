@@ -97,3 +97,50 @@ Reunión tensa por el plazo. Erik pidió respaldo escrito a Rey para trabajar el
 Trabajo realizado casi en su totalidad con asistencia de Claude (Cowork mode). El scaffold refleja las decisiones tomadas en la reunión + interpretaciones documentadas en los ADRs. Falta el `git init` — se hace hoy mismo antes de cerrar el día. La estrategia de branching acordada es GitHub Flow simplificado: `main` (scaffold + release final) + `develop` (desarrollo diario), sin feature branches intermedias por el volumen de la operación en 6 días.
 
 ---
+
+## 2026-07-06 — Lunes (Día 4)
+
+### Hecho
+
+- Generada y aplicada la migración baseline de Alembic: `app/infrastructure/persistence/migrations/versions/bf5af917a23e_baseline_schema_reestructurado.py` — creadas las 6 tablas nuevas en `data/api_desidia.db`.
+- Implementado `scripts/migrate_legacy_data.py` completo, dividido en el paquete `scripts/migrate_legacy/` (`abogados.py`, `procesos.py`, `asignaciones.py`, `documentos.py`, `parsing.py`, `db.py`, `reporte.py`) para mantener cada archivo corto.
+- Corrida la migración real completa contra la copia de `gestion_juridica.db`: 195 abogados, 7.443 procesos (filtrados por RN-04), 14.825 asignaciones, 134.575 documentos. Verificada idempotencia (dos corridas consecutivas, mismo resultado).
+- Corregido bug de transacción ambigua en modo `--dry-run` (`engine.begin()` + rollback manual podía dejar filas fantasma) — reescrito en `scripts/migrate_legacy/db.py::ejecutar()` con commit/rollback explícito.
+- Corregidos dos bugs de ejecución real: los scripts no funcionaban si se invocaban desde una carpeta distinta a la raíz (`sys.path` y rutas relativas); ahora ambos (`migrate_legacy_data.py`, `setup_credentials.py`) se anclan a la raíz del proyecto y muestran un mensaje claro si falta activar el entorno virtual.
+- Agregados 5 tests de integración: `tests/integration/test_migrate_legacy.py`, con una BD legada sintética (no la real de 432 MB).
+- Control de calidad estricto aplicado sobre `scripts/`: `ruff`, `black`, `mypy --strict` sin errores.
+- Hallazgos reales documentados directamente en el código: el vocabulario real de `Helena.Estado` no coincide con lo asumido en ADR-0005 (es `gestión`/`cerrado`/`cobro`/`pago`/`finalización proceso`, no `Finalizado`/`Archivado`/`Terminado`); `Apoderados.Fecha_Asignacion` mezcla formatos `dd/mm/yyyy` (58.378 filas) y `yyyy-mm-dd` (5 filas); indicio de que `Abogados.TP` es tarjeta profesional y no cédula (por longitud de dígitos, sin confirmar con Miguel).
+- Diagrama entidad-relación construido y publicado como artifact visual; corregido después de detectar que el cálculo de alto de las tarjetas recortaba filas (`asignaciones.estado`, `documentos.nombre_archivo` no se veían, aunque sí estaban en la BD).
+- Recuperados `docs/diario.md` y `CHANGELOG.md` (habían desaparecido) y recreado `docs/GUIA_CLAUDE_CODE.md`.
+- Preparadas las preguntas para la reunión de entendimiento con Erik, a partir de su correo del domingo (2 servicios REST ya funcionales, servicio de archivos al 80%, sin contrato escrito formal — solo reunión en vivo).
+
+### Pendiente para el próximo día de trabajo
+
+- Middleware de `audit_log` (Ley 1581, RNF-07) — archivo `app/interfaces/http/middleware.py` (no existe todavía).
+- Ampliar los exception handlers globales en `app/interfaces/http/errors.py`.
+- Crear ADR formal sobre el vocabulario real de "gestión" y reconciliarlo con `Proceso.esta_en_gestion()` (ADR-0005).
+- Confirmar con Miguel las 5 cédulas reales del equipo (4 abogados + 1 técnico) para filtrar el catálogo de 195 identidades migradas hoy.
+- Coordinar con Miguel la revisión del script y una ventana de corte real hacia el `gestion_juridica.db` compartido con Desidia — hoy la migración vive solo en `data/api_desidia.db` (BD de desarrollo separada, decisión correcta para esta etapa, ver D-12).
+- Agendar y realizar la reunión de entendimiento con Erik (preguntas ya preparadas).
+
+### Bloqueadores
+
+- ⚠️ **P-01/P-02** (Miguel) — parcialmente iluminado hoy (indicio de que `TP` es tarjeta profesional, no cédula), pero sin confirmación oficial. Bloquea completar `abogados.tarjeta_profesional`, `correo`, `genero` (quedaron vacíos en la migración de hoy).
+- ⚠️ **P-03/P-04** (Erik) — sin la reunión de entendimiento, no se puede validar si el vocabulario "gestión" y el formato de fechas se mantienen en el servicio en vivo.
+- ⚠️ **Nuevo** — filtro de abogados internos vs. terceros en el catálogo migrado (195 identidades incluyen apoderados de contraparte y personas fuera del equipo actual). Depende de Miguel.
+- ⚠️ **Nuevo** — corte real de la migración hacia el archivo compartido con Desidia sigue pendiente (D-12). Requiere backup + ventana sin Desidia activo + revisión de Miguel.
+
+### Métricas
+
+- Tests: 17/17 ✅ (cobertura: 78%).
+- Commits del día: 2 (`d0fe059 docs(contributing)...`, `d830246 feat(persistence): aplicar migración baseline y migrar datos legacy reales`).
+- Archivos tocados: 11 en `scripts/` (paquete `migrate_legacy/` completo + entrypoint + `setup_credentials.py`), 1 test de integración nuevo, 1 migración Alembic nueva.
+- Nuevos ADRs: ninguno todavía (pendiente el del vocabulario "gestión").
+- LOC en `app/`: 1.729 (+83 vs. reporte del Día 1, 1.646).
+- LOC en `scripts/`: 683 (no se medía antes).
+
+### Notas
+
+Esta entrada cubre trabajo que en el roadmap original (`CLAUDE.md` §12) correspondía al Día 2 (sábado 4 jul) — persistencia real + migración legacy — pero se completó hoy, lunes. No se generaron entradas de diario separadas para el Día 2 ni el Día 3 (domingo) — quedó ese hueco en la bitácora. Si la fecha de entrega sigue siendo el miércoles 8 de julio, el roadmap de §12 necesita una revisión honesta: quedan menos días de los presupuestados originalmente para el Día 3 (HTTP + auth + observabilidad), Día 4 (cliente real Helena) y Día 5 (bootstrap + integración Desidia). Vale la pena conversarlo con Miguel y Rey antes de seguir asumiendo el calendario original sin ajustar.
+
+---

@@ -39,11 +39,13 @@ Los ADRs (`docs/adr/`) documentan el porqué de decisiones grandes. Este changel
 - 5 Architecture Decision Records: 0001 ACL, 0002 SQLite con SQLAlchemy, 0003 Basic Auth por request, 0004 Sync por fecha_asignacion, 0005 Solo procesos en gestión.
 - 9 slash commands para Claude Code: `/roadmap`, `/next`, `/preguntas-abiertas`, `/adr-nuevo`, `/test`, `/diario`, `/update-docs`, `/health-check`, `/explicar-decision`.
 - `scripts/setup_credentials.py` — inicialización de credenciales de Helena en keyring.
-- `scripts/migrate_legacy_data.py` — stub para migrar datos de la BD vieja (pendiente Día 2).
+- Migración Alembic baseline (`bf5af917a23e`): crea las 6 tablas del schema reestructurado (`abogados`, `procesos`, `asignaciones`, `documentos`, `sync_jobs`, `audit_log`) sobre la BD de desarrollo.
+- `scripts/migrate_legacy_data.py` implementado: traspasa el histórico real de Desidia (`Helena`, `Data_Proceso`, `Apoderados`, `Expediente_Helena`) a la BD reestructurada, filtrando por RN-04 (solo procesos "en gestión"). Idempotente (UPSERT), con modo `--dry-run` para pruebas sin persistir.
+- 5 tests de integración (`tests/integration/test_migrate_legacy.py`) con BD legada sintética: filtro RN-04, validación de cédula, fechas en formato mixto, idempotencia y `--dry-run`.
 
 ### Changed
 
-- Nada aún (primera versión no publicada).
+- `scripts/migrate_legacy_data.py` dividido en el paquete `scripts/migrate_legacy/` (un archivo por etapa: `abogados.py`, `procesos.py`, `asignaciones.py`, `documentos.py`, `parsing.py`, `db.py`, `reporte.py`) para mantener cada archivo bajo ~130 líneas.
 
 ### Deprecated
 
@@ -51,11 +53,12 @@ Los ADRs (`docs/adr/`) documentan el porqué de decisiones grandes. Este changel
 
 ### Removed
 
-- Nada aún.
+- Eliminado `app/domain/test.py` (archivo residual sin uso; violaba la convención de "cero tests dentro de `app/`").
 
 ### Fixed
 
-- Nada aún.
+- Corregido bug de transacción ambigua en `--dry-run` del script de migración (`engine.begin()` + rollback manual podía dejar filas persistidas por error).
+- Los scripts operativos (`migrate_legacy_data.py`, `setup_credentials.py`) ahora funcionan sin importar desde qué carpeta se invoquen, y muestran un mensaje claro (no un traceback) si falta activar el entorno virtual.
 
 ### Security
 
