@@ -1,4 +1,5 @@
 """GET /api/v1/expediente/{numero_proceso}. RF-01. CLAUDE.md §9."""
+
 from __future__ import annotations
 
 from typing import Annotated

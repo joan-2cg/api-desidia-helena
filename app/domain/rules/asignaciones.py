@@ -4,6 +4,7 @@ Reglas cubiertas (ver CLAUDE.md §6):
   - RN-05: un proceso puede cambiar de abogado en el tiempo.
   - RN-07: la fecha de asignación es el cursor de sync incremental.
 """
+
 from __future__ import annotations
 
 from datetime import datetime

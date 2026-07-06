@@ -8,6 +8,7 @@ Flujo:
   3. Persistir en la BD local con upsert (idempotente).
   4. Retornar la entidad Proceso.
 """
+
 from __future__ import annotations
 
 import re
@@ -36,9 +37,7 @@ class GetExpediente:
 
         proceso = await self.helena.obtener_expediente(numero_proceso)
         if proceso is None:
-            raise ProcesoNoEncontrado(
-                f"El proceso {numero_proceso} no existe en Helena"
-            )
+            raise ProcesoNoEncontrado(f"El proceso {numero_proceso} no existe en Helena")
 
         await self.proceso_repo.upsert(proceso)
         return proceso

@@ -1,4 +1,5 @@
 """GET /health — semáforo verde/rojo para Desidia. CLAUDE.md §9."""
+
 from __future__ import annotations
 
 from typing import Annotated

@@ -6,6 +6,7 @@ Referencias:
   - RN-04 (solo procesos en gestión en V1)
   - RN-05 (puede cambiar de abogado)
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

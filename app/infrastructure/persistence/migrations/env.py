@@ -3,13 +3,14 @@
 CRÍTICO: render_as_batch=True obligatorio para SQLite (ALTER limitado).
 Ver ADR 0002 y app/infrastructure/persistence/CLAUDE.md §"Alembic".
 """
+
 from __future__ import annotations
 
 from logging.config import fileConfig
 
+from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from alembic import context
 from app.config import get_settings
 from app.infrastructure.persistence.models import Base
 

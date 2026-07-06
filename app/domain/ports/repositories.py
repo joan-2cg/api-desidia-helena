@@ -2,6 +2,7 @@
 
 Ver app/infrastructure/persistence/CLAUDE.md.
 """
+
 from __future__ import annotations
 
 from typing import Protocol
@@ -15,6 +16,7 @@ class ProcesoRepositoryPort(Protocol):
     async def upsert(self, proceso: Proceso) -> None:
         """RNF-09: idempotente. Ver ADR 0002 UPSERT strategy."""
         ...
+
     async def upsert_many(self, procesos: list[Proceso]) -> tuple[int, int]:
         """Retorna (nuevos, actualizados). Idempotente."""
         ...

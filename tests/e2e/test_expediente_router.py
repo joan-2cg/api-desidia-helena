@@ -1,4 +1,5 @@
 """Test e2e del endpoint /api/v1/expediente/{np}."""
+
 from __future__ import annotations
 
 from fastapi.testclient import TestClient

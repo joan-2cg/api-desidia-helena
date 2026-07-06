@@ -2,6 +2,7 @@
 
 Cubre RF-02, RF-03, RF-04, RF-06, RF-08. Ver app/application/CLAUDE.md.
 """
+
 from __future__ import annotations
 
 import re
@@ -39,13 +40,9 @@ class SyncSabana:
             raise CedulaInvalida(f"Cédula inválida: '{cedula_abogado}'")
 
         if fecha_desde and fecha_hasta and fecha_desde > fecha_hasta:
-            raise RangoFechasInvertido(
-                f"fecha_desde ({fecha_desde}) > fecha_hasta ({fecha_hasta})"
-            )
+            raise RangoFechasInvertido(f"fecha_desde ({fecha_desde}) > fecha_hasta ({fecha_hasta})")
 
-        procesos = await self.helena.obtener_sabana(
-            cedula_abogado, fecha_desde, fecha_hasta
-        )
+        procesos = await self.helena.obtener_sabana(cedula_abogado, fecha_desde, fecha_hasta)
         nuevos, actualizados = await self.proceso_repo.upsert_many(procesos)
 
         return ResumenSync(

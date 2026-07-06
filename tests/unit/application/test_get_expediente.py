@@ -1,4 +1,5 @@
 """Tests del use case GetExpediente. Ver app/application/CLAUDE.md."""
+
 from __future__ import annotations
 
 import pytest

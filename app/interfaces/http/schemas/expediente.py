@@ -2,6 +2,7 @@
 
 Ver app/interfaces/CLAUDE.md y CLAUDE.md §9.
 """
+
 from __future__ import annotations
 
 from datetime import datetime

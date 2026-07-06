@@ -5,6 +5,7 @@ Se traducen a JSON en app/interfaces/http/errors.py:
 
     { "error": { "codigo": "CODIGO", "detalle": "mensaje humano" } }
 """
+
 from __future__ import annotations
 
 
@@ -41,23 +42,27 @@ class RangoFechasInvertido(DesidiaAPIError):
 
 class HelenaUnavailable(DesidiaAPIError):
     """Helena respondió 5xx o hubo error de red."""
+
     codigo = "HELENA_UNAVAILABLE"
     http_status = 502
 
 
 class HelenaTimeout(DesidiaAPIError):
     """Timeout en llamada a Helena. HELENA_TIMEOUT_S en .env."""
+
     codigo = "HELENA_TIMEOUT"
     http_status = 504
 
 
 class HelenaAuthError(DesidiaAPIError):
     """Helena respondió 401/403. No reintentar; forzar reauth."""
+
     codigo = "HELENA_AUTH_ERROR"
     http_status = 502
 
 
 class SyncYaEnCurso(DesidiaAPIError):
     """Sync duplicado para la misma cédula."""
+
     codigo = "SYNC_YA_EN_CURSO"
     http_status = 409

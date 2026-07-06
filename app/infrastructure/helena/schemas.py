@@ -9,6 +9,7 @@ tercero, ...), este archivo los mapea a la estructura semántica. El
 Update_Helena_API.py v3 del proyecto RPA legado tiene el patrón de
 referencia (líneas 240-270).
 """
+
 from __future__ import annotations
 
 from typing import Any

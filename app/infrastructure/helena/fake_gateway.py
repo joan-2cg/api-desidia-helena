@@ -5,9 +5,10 @@ Ver app/infrastructure/helena/CLAUDE.md.
 Permite trabajar todo el fin de semana sin depender de que Erik entregue
 los servicios reales. Datos determinísticos para reproducibilidad en tests.
 """
+
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from app.domain.entities.apoderado import Apoderado
@@ -40,8 +41,7 @@ class FakeHelenaGateway:
         fecha_hasta: date | None = None,
     ) -> list[Proceso]:
         candidatos = [
-            p for p in self._procesos.values()
-            if p.cedula_abogado_activo == cedula_abogado
+            p for p in self._procesos.values() if p.cedula_abogado_activo == cedula_abogado
         ]
         if fecha_desde or fecha_hasta:
             filtrados: list[Proceso] = []
@@ -61,14 +61,14 @@ class FakeHelenaGateway:
     @staticmethod
     def _seed() -> list[Proceso]:
         """Datos determinísticos para desarrollo. Ampliar en Día 1 tarde."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         proceso_1 = Proceso(
             numero_proceso="NP-DEMO-001",
             tipo_proceso="Demandas",
             solicitante="Ana María Pérez López",
             despacho="Juzgado 01 Civil del Circuito de Medellín",
             estado="Activo",
-            fecha_registro=datetime(2024, 3, 15, tzinfo=timezone.utc),
+            fecha_registro=datetime(2024, 3, 15, tzinfo=UTC),
             helena_tema="Responsabilidad Contractual",
             helena_subtema="Incumplimiento",
             apoderado_contraparte="Juan Rodríguez",
@@ -80,7 +80,7 @@ class FakeHelenaGateway:
                 Asignacion(
                     numero_proceso="NP-DEMO-001",
                     cedula_abogado="43567890",
-                    fecha_asignacion=datetime(2026, 3, 15, tzinfo=timezone.utc),
+                    fecha_asignacion=datetime(2026, 3, 15, tzinfo=UTC),
                     estado="Activo",
                 ),
             ),
@@ -89,7 +89,7 @@ class FakeHelenaGateway:
                     numero_proceso="NP-DEMO-001",
                     link="https://helena-demo/doc/xyz.pdf",
                     tipo="Demanda inicial",
-                    fecha_creacion=datetime(2024, 3, 14, tzinfo=timezone.utc),
+                    fecha_creacion=datetime(2024, 3, 14, tzinfo=UTC),
                     nombre_archivo="demanda_ana_perez.pdf",
                 ),
             ),
@@ -97,7 +97,7 @@ class FakeHelenaGateway:
                 Apoderado(
                     identificacion="1234567890",
                     nombre="Luis Alfredo Londoño Sánchez",
-                    fecha_asignacion=datetime(2024, 3, 15, tzinfo=timezone.utc),
+                    fecha_asignacion=datetime(2024, 3, 15, tzinfo=UTC),
                     estado="Activo",
                 ),
             ),
@@ -108,7 +108,7 @@ class FakeHelenaGateway:
             solicitante="Carlos Andrés Ramírez",
             despacho="Juzgado 05 Administrativo de Medellín",
             estado="Activo",
-            fecha_registro=datetime(2025, 8, 20, tzinfo=timezone.utc),
+            fecha_registro=datetime(2025, 8, 20, tzinfo=UTC),
             helena_tema="Derecho de petición",
             cedula_abogado_activo="43567890",
             fetched_at=now,
@@ -116,7 +116,7 @@ class FakeHelenaGateway:
                 Asignacion(
                     numero_proceso="NP-DEMO-002",
                     cedula_abogado="43567890",
-                    fecha_asignacion=datetime(2025, 8, 20, tzinfo=timezone.utc),
+                    fecha_asignacion=datetime(2025, 8, 20, tzinfo=UTC),
                     estado="Activo",
                 ),
             ),

@@ -23,11 +23,11 @@ Diferencias clave respecto al schema legado (ver diccionario Excel):
 Alembic genera migraciones a partir de estos modelos con:
     alembic revision --autogenerate -m "descripcion"
 """
+
 from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional
 
 from sqlalchemy import (
     Boolean,
@@ -55,13 +55,13 @@ class AbogadoModel(Base):
 
     cedula: Mapped[str] = mapped_column(String(20), primary_key=True)
     nombres: Mapped[str] = mapped_column(String(200), nullable=False)
-    tarjeta_profesional: Mapped[Optional[str]] = mapped_column(String(50))
-    correo: Mapped[Optional[str]] = mapped_column(String(200))
-    genero: Mapped[Optional[str]] = mapped_column(String(20))
+    tarjeta_profesional: Mapped[str | None] = mapped_column(String(50))
+    correo: Mapped[str | None] = mapped_column(String(200))
+    genero: Mapped[str | None] = mapped_column(String(20))
     activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    fetched_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    asignaciones: Mapped[list["AsignacionModel"]] = relationship(
+    asignaciones: Mapped[list[AsignacionModel]] = relationship(
         back_populates="abogado", cascade="all, delete-orphan"
     )
 
@@ -73,27 +73,27 @@ class ProcesoModel(Base):
     __tablename__ = "procesos"
 
     numero_proceso: Mapped[str] = mapped_column(String(50), primary_key=True)
-    tipo_proceso: Mapped[Optional[str]] = mapped_column(String(50))
-    solicitante: Mapped[Optional[str]] = mapped_column(String(300))
-    despacho: Mapped[Optional[str]] = mapped_column(String(300))
-    estado: Mapped[Optional[str]] = mapped_column(String(50))
-    fecha_registro: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    helena_tema: Mapped[Optional[str]] = mapped_column(String(200))
-    helena_subtema: Mapped[Optional[str]] = mapped_column(String(200))
-    apoderado_contraparte: Mapped[Optional[str]] = mapped_column(String(300))
-    secretaria_generadora: Mapped[Optional[str]] = mapped_column(String(200))
-    cuantia: Mapped[Optional[Decimal]] = mapped_column(Numeric(18, 2))
-    cedula_abogado_activo: Mapped[Optional[str]] = mapped_column(
+    tipo_proceso: Mapped[str | None] = mapped_column(String(50))
+    solicitante: Mapped[str | None] = mapped_column(String(300))
+    despacho: Mapped[str | None] = mapped_column(String(300))
+    estado: Mapped[str | None] = mapped_column(String(50))
+    fecha_registro: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    helena_tema: Mapped[str | None] = mapped_column(String(200))
+    helena_subtema: Mapped[str | None] = mapped_column(String(200))
+    apoderado_contraparte: Mapped[str | None] = mapped_column(String(300))
+    secretaria_generadora: Mapped[str | None] = mapped_column(String(200))
+    cuantia: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
+    cedula_abogado_activo: Mapped[str | None] = mapped_column(
         ForeignKey("abogados.cedula", ondelete="SET NULL")
     )
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
-    asignaciones: Mapped[list["AsignacionModel"]] = relationship(
+    asignaciones: Mapped[list[AsignacionModel]] = relationship(
         back_populates="proceso",
         cascade="all, delete-orphan",
         primaryjoin="ProcesoModel.numero_proceso == AsignacionModel.numero_proceso",
     )
-    documentos: Mapped[list["DocumentoModel"]] = relationship(
+    documentos: Mapped[list[DocumentoModel]] = relationship(
         back_populates="proceso", cascade="all, delete-orphan"
     )
 
@@ -118,21 +118,21 @@ class AsignacionModel(Base):
     cedula_abogado: Mapped[str] = mapped_column(
         ForeignKey("abogados.cedula", ondelete="RESTRICT"), nullable=False
     )
-    fecha_asignacion: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
-    fecha_fin: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    fecha_asignacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    fecha_fin: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     estado: Mapped[str] = mapped_column(String(30), nullable=False)
 
-    proceso: Mapped["ProcesoModel"] = relationship(
+    proceso: Mapped[ProcesoModel] = relationship(
         back_populates="asignaciones",
         primaryjoin="AsignacionModel.numero_proceso == ProcesoModel.numero_proceso",
     )
-    abogado: Mapped["AbogadoModel"] = relationship(back_populates="asignaciones")
+    abogado: Mapped[AbogadoModel] = relationship(back_populates="asignaciones")
 
     __table_args__ = (
         UniqueConstraint(
-            "numero_proceso", "cedula_abogado", "fecha_asignacion",
+            "numero_proceso",
+            "cedula_abogado",
+            "fecha_asignacion",
             name="uq_asignacion_unica",
         ),
         Index("ix_asignaciones_cedula_fecha", "cedula_abogado", "fecha_asignacion"),
@@ -150,12 +150,12 @@ class DocumentoModel(Base):
         ForeignKey("procesos.numero_proceso", ondelete="CASCADE"), nullable=False
     )
     link: Mapped[str] = mapped_column(String(500), nullable=False)
-    tipo: Mapped[Optional[str]] = mapped_column(String(100))
-    fecha_notificacion: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    fecha_creacion: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    nombre_archivo: Mapped[Optional[str]] = mapped_column(String(300))
+    tipo: Mapped[str | None] = mapped_column(String(100))
+    fecha_notificacion: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fecha_creacion: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    nombre_archivo: Mapped[str | None] = mapped_column(String(300))
 
-    proceso: Mapped["ProcesoModel"] = relationship(back_populates="documentos")
+    proceso: Mapped[ProcesoModel] = relationship(back_populates="documentos")
 
     __table_args__ = (
         UniqueConstraint("numero_proceso", "link", name="uq_documento_unico"),
@@ -173,12 +173,12 @@ class SyncJobModel(Base):
 
     job_id: Mapped[str] = mapped_column(String(36), primary_key=True)  # uuid corto
     cedula_abogado: Mapped[str] = mapped_column(String(20), nullable=False)
-    fecha_desde: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    fecha_hasta: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    fecha_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fecha_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     estado: Mapped[str] = mapped_column(String(20), nullable=False)
     iniciado_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    finalizado_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    resumen_json: Mapped[Optional[str]] = mapped_column(String)
+    finalizado_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resumen_json: Mapped[str | None] = mapped_column(String)
 
 
 # ---------------------------------------------------------------------------
@@ -195,8 +195,8 @@ class AuditLogModel(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     endpoint: Mapped[str] = mapped_column(String(200), nullable=False)
-    usuario_local: Mapped[Optional[str]] = mapped_column(String(100))
-    numero_proceso_consultado: Mapped[Optional[str]] = mapped_column(String(50))
-    cedula_consultada: Mapped[Optional[str]] = mapped_column(String(20))
+    usuario_local: Mapped[str | None] = mapped_column(String(100))
+    numero_proceso_consultado: Mapped[str | None] = mapped_column(String(50))
+    cedula_consultada: Mapped[str | None] = mapped_column(String(20))
     resultado: Mapped[str] = mapped_column(String(30), nullable=False)  # ok | error
-    latencia_ms: Mapped[Optional[int]] = mapped_column()
+    latencia_ms: Mapped[int | None] = mapped_column()

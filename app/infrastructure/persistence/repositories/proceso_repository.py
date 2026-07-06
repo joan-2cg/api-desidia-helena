@@ -3,6 +3,7 @@
 Ver app/infrastructure/persistence/CLAUDE.md §"UPSERT" para el patrón.
 RNF-09: idempotencia obligatoria.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -24,9 +25,7 @@ class SqliteProcesoRepository:
     session: AsyncSession
 
     async def get_by_numero(self, numero_proceso: str) -> Proceso | None:
-        stmt = select(ProcesoModel).where(
-            ProcesoModel.numero_proceso == numero_proceso
-        )
+        stmt = select(ProcesoModel).where(ProcesoModel.numero_proceso == numero_proceso)
         result = await self.session.execute(stmt)
         row = result.scalar_one_or_none()
         if row is None:

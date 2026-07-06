@@ -4,6 +4,7 @@ Representa a la parte apoderada del proceso (típicamente contraparte).
 NO confundir con Asignacion (asignación abogado interno ↔ proceso).
 Ver docs/glossary.md.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

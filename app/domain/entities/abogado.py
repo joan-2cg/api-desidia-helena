@@ -4,6 +4,7 @@ Invariantes (RN-06):
   - `cedula` es la llave estable, no el nombre.
   - Si `cedula` o `nombres` vacíos, la entidad es inválida.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

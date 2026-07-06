@@ -8,6 +8,7 @@ Invariantes:
   - RN-05: un proceso puede cambiar de abogado en el tiempo (histórico).
   - Una asignación es activa ⟺ estado == 'Activo' Y fecha_fin is None.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

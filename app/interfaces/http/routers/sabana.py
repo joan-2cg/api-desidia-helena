@@ -1,4 +1,5 @@
 """POST /api/v1/sabana/sync. RF-02, RF-03, RF-04. CLAUDE.md §9."""
+
 from __future__ import annotations
 
 from typing import Annotated

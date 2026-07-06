@@ -1,4 +1,5 @@
 """Fixtures compartidas. Ver tests/CLAUDE.md."""
+
 from __future__ import annotations
 
 import asyncio

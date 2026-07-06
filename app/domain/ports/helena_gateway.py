@@ -4,6 +4,7 @@ Implementaciones:
   - FakeHelenaGateway (dev y tests, sin dependencia de Helena real)
   - HelenaHttpGateway (cuando Erik entregue los servicios reales)
 """
+
 from __future__ import annotations
 
 from datetime import date
