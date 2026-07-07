@@ -1,11 +1,3 @@
-"""Parsers de campos crudos de la BD legada (fechas, cuantía, cédula, chunks).
-
-Los formatos de fecha reales fueron verificados sobre gestion_juridica.db
-(2026-07-06): `Helena.Fecha` y `Apoderados.Fecha_Asignacion` son casi
-siempre dd/mm/yyyy (esta última con 5 excepciones sueltas en yyyy-mm-dd);
-`Expediente_Helena.Fecha_notificacion/Fecha_Creacion` son 100% yyyy-mm-dd.
-"""
-
 from __future__ import annotations
 
 import re

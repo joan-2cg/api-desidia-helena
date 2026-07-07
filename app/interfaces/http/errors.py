@@ -1,11 +1,3 @@
-"""Exception handlers globales.
-
-Convierte DesidiaAPIError en JSON estándar:
-    { "error": { "codigo": "...", "detalle": "..." } }
-
-Ver app/interfaces/CLAUDE.md §"Manejo de errores".
-"""
-
 from __future__ import annotations
 
 from fastapi import FastAPI, Request

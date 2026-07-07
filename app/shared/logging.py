@@ -1,9 +1,3 @@
-"""Logging estructurado con structlog + redacción de PII.
-
-Cumple RNF-10 (trazabilidad) + RNF-07 (Ley 1581 Habeas Data).
-Ver docs/glossary.md para definición de PII.
-"""
-
 from __future__ import annotations
 
 import logging

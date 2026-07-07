@@ -1,15 +1,3 @@
-"""Guarda credenciales técnicas de Helena en keyring del SO.
-
-Ver ADR 0003 (Basic Auth) y docs/runbook.md.
-
-Uso (requiere el entorno virtual activado — `.\\.venv\\Scripts\\Activate.ps1`):
-    python scripts/setup_credentials.py
-
-Pide usuario y contraseña por consola y los almacena bajo el servicio
-Helena.API.Medellin. Se recuperan luego desde
-app/interfaces/http/dependencies.py:get_helena_gateway.
-"""
-
 from __future__ import annotations
 
 import os

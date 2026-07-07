@@ -1,26 +1,3 @@
-"""Traspasa datos de la BD legada (Desidia) a la BD reestructurada.
-
-⚠️  Trabajar SIEMPRE sobre una COPIA de la BD legada (R-06). Este script abre
-el archivo fuente en modo SOLO LECTURA (`mode=ro`) como salvaguarda adicional
-— nunca escribe en `gestion_juridica.db`, solo lee.
-
-Ver docs/reference/Diseno_API_Integracion_Helena_Desidia.md §9.4 y
-app/infrastructure/persistence/CLAUDE.md §"Migración de datos legacy".
-La lógica de cada etapa vive en `scripts/migrate_legacy/` (un archivo por
-etapa); este archivo solo orquesta.
-
-Uso (requiere el entorno virtual activado — `.\\.venv\\Scripts\\Activate.ps1`):
-    python scripts/migrate_legacy_data.py
-    python scripts/migrate_legacy_data.py --source ruta\\a\\copia.db --dry-run
-    python scripts/migrate_legacy_data.py --limit 100          # prueba rápida
-    python scripts/migrate_legacy_data.py --chunk-size 1000
-
-Decisiones de mapeo tomadas al inspeccionar los datos reales — ver el
-docstring de cada módulo en `scripts/migrate_legacy/` para el detalle
-(RN-04 y el vocabulario real de Estado en `procesos.py`; P-01/P-02 y la
-cédula del abogado en `abogados.py`).
-"""
-
 from __future__ import annotations
 
 import os

@@ -1,15 +1,3 @@
-"""Etapa 1 — Abogados, construidos desde Apoderados.Identificacion.
-
-P-01/P-02 (cédula del abogado): la tabla vieja `Abogados` NO tiene columna
-de cédula (solo `Id_Abogado` autoincrement y `TP`). En cambio,
-`Apoderados.Identificacion` sí trae valores con forma de cédula colombiana
-en la mayoría de los casos. Este módulo construye el catálogo `abogados`
-a partir de `Apoderados` (Identificacion + Nombre más frecuente), NO desde
-la tabla vieja `Abogados`. Filas con `Identificacion` no numérica o fuera
-de rango (6-12 dígitos) se omiten y se reportan como warning — ej. el
-valor centinela "saneamientosistema" visto en los datos reales.
-"""
-
 from __future__ import annotations
 
 import sqlite3

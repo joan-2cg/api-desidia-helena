@@ -1,9 +1,3 @@
-"""SqliteProcesoRepository — implementa ProcesoRepositoryPort.
-
-Ver app/infrastructure/persistence/CLAUDE.md §"UPSERT" para el patrón.
-RNF-09: idempotencia obligatoria.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -11,7 +5,9 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.dialects.sqlite import insert as sqlite_upsert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
+from app.domain.entities.documento import Documento
 from app.domain.entities.proceso import Proceso
 from app.infrastructure.persistence.models import (
     AsignacionModel,
@@ -25,7 +21,11 @@ class SqliteProcesoRepository:
     session: AsyncSession
 
     async def get_by_numero(self, numero_proceso: str) -> Proceso | None:
-        stmt = select(ProcesoModel).where(ProcesoModel.numero_proceso == numero_proceso)
+        stmt = (
+            select(ProcesoModel)
+            .where(ProcesoModel.numero_proceso == numero_proceso)
+            .options(selectinload(ProcesoModel.documentos))
+        )
         result = await self.session.execute(stmt)
         row = result.scalar_one_or_none()
         if row is None:
@@ -58,34 +58,52 @@ class SqliteProcesoRepository:
         return nuevos, actualizados
 
     async def _upsert_proceso(self, p: Proceso) -> None:
-        stmt = sqlite_upsert(ProcesoModel).values(
-            numero_proceso=p.numero_proceso,
-            tipo_proceso=p.tipo_proceso,
-            solicitante=p.solicitante,
-            despacho=p.despacho,
-            estado=p.estado,
-            fecha_registro=p.fecha_registro,
-            helena_tema=p.helena_tema,
-            helena_subtema=p.helena_subtema,
-            apoderado_contraparte=p.apoderado_contraparte,
-            secretaria_generadora=p.secretaria_generadora,
-            cuantia=p.cuantia,
-            cedula_abogado_activo=p.cedula_abogado_activo,
-            fetched_at=p.fetched_at,
-        )
+        valores = {
+            "numero_proceso": p.numero_proceso,
+            "tipo_proceso": p.tipo_proceso,
+            "solicitante": p.solicitante,
+            "despacho": p.despacho,
+            "estado": p.estado,
+            "fecha_registro": p.fecha_registro,
+            "helena_tema": p.helena_tema,
+            "helena_subtema": p.helena_subtema,
+            "apoderado_contraparte": p.apoderado_contraparte,
+            "secretaria_generadora": p.secretaria_generadora,
+            "cuantia": p.cuantia,
+            "cedula_abogado_activo": p.cedula_abogado_activo,
+            "fetched_at": p.fetched_at,
+            "id_helena": p.id_helena,
+            "radicado23": p.radicado23,
+            "fecha_radicacion": p.fecha_radicacion,
+            "fecha_demanda": p.fecha_demanda,
+            "id_juzgado": p.id_juzgado,
+            "juzgado": p.juzgado,
+            "id_tipo_proceso": p.id_tipo_proceso,
+            "id_tipo_asunto": p.id_tipo_asunto,
+            "tipo_asunto": p.tipo_asunto,
+            "id_rol": p.id_rol,
+            "rol": p.rol,
+            "id_demanda": p.id_demanda,
+            "demanda": p.demanda,
+            "id_estado": p.id_estado,
+            "jurisdiccion": p.jurisdiccion,
+            "id_jurisdiccion": p.id_jurisdiccion,
+            "tipo_cuantia": p.tipo_cuantia,
+            "id_tipo_cuantia": p.id_tipo_cuantia,
+            "id_secretaria": p.id_secretaria,
+            "id_accion": p.id_accion,
+            "cedula_parte": p.cedula_parte,
+            "nombre_parte": p.nombre_parte,
+            "id_lt": p.id_lt,
+            "cedula_abogado_parte": p.cedula_abogado_parte,
+            "nombre_abogado_parte": p.nombre_abogado_parte,
+            "nombre_abogado": p.nombre_abogado,
+        }
+        stmt = sqlite_upsert(ProcesoModel).values(**valores)
+        actualizables = {k: v for k, v in valores.items() if k != "numero_proceso"}
         stmt = stmt.on_conflict_do_update(
             index_elements=[ProcesoModel.numero_proceso],
-            set_={
-                "tipo_proceso": stmt.excluded.tipo_proceso,
-                "solicitante": stmt.excluded.solicitante,
-                "despacho": stmt.excluded.despacho,
-                "estado": stmt.excluded.estado,
-                "helena_tema": stmt.excluded.helena_tema,
-                "helena_subtema": stmt.excluded.helena_subtema,
-                "cuantia": stmt.excluded.cuantia,
-                "cedula_abogado_activo": stmt.excluded.cedula_abogado_activo,
-                "fetched_at": stmt.excluded.fetched_at,
-            },
+            set_={k: getattr(stmt.excluded, k) for k in actualizables},
         )
         await self.session.execute(stmt)
 
@@ -136,4 +154,41 @@ class SqliteProcesoRepository:
             cuantia=row.cuantia,
             cedula_abogado_activo=row.cedula_abogado_activo,
             fetched_at=row.fetched_at,
+            id_helena=row.id_helena,
+            radicado23=row.radicado23,
+            fecha_radicacion=row.fecha_radicacion,
+            fecha_demanda=row.fecha_demanda,
+            id_juzgado=row.id_juzgado,
+            juzgado=row.juzgado,
+            id_tipo_proceso=row.id_tipo_proceso,
+            id_tipo_asunto=row.id_tipo_asunto,
+            tipo_asunto=row.tipo_asunto,
+            id_rol=row.id_rol,
+            rol=row.rol,
+            id_demanda=row.id_demanda,
+            demanda=row.demanda,
+            id_estado=row.id_estado,
+            jurisdiccion=row.jurisdiccion,
+            id_jurisdiccion=row.id_jurisdiccion,
+            tipo_cuantia=row.tipo_cuantia,
+            id_tipo_cuantia=row.id_tipo_cuantia,
+            id_secretaria=row.id_secretaria,
+            id_accion=row.id_accion,
+            cedula_parte=row.cedula_parte,
+            nombre_parte=row.nombre_parte,
+            id_lt=row.id_lt,
+            cedula_abogado_parte=row.cedula_abogado_parte,
+            nombre_abogado_parte=row.nombre_abogado_parte,
+            nombre_abogado=row.nombre_abogado,
+            documentos=tuple(
+                Documento(
+                    numero_proceso=d.numero_proceso,
+                    link=d.link,
+                    tipo=d.tipo,
+                    fecha_notificacion=d.fecha_notificacion,
+                    fecha_creacion=d.fecha_creacion,
+                    nombre_archivo=d.nombre_archivo,
+                )
+                for d in row.documentos
+            ),
         )

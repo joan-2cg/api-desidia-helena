@@ -1,11 +1,3 @@
-"""Entry point de la API. Wire de dependencies y montaje de routers.
-
-Ver:
-  - CLAUDE.md §9 (endpoints expuestos)
-  - docs/reference/Diseno_API_Integracion_Helena_Desidia.md §1
-  - app/interfaces/CLAUDE.md
-"""
-
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
@@ -15,7 +7,8 @@ from fastapi import FastAPI
 
 from app.config import get_settings
 from app.interfaces.http.errors import register_exception_handlers
-from app.interfaces.http.routers import expediente, health, sabana
+from app.interfaces.http.middleware import AuditLogMiddleware
+from app.interfaces.http.routers import expediente, health, sabana, sync_status
 from app.shared.logging import configure_logging, get_logger
 
 
@@ -27,7 +20,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     log = get_logger("app.main")
     log.info(
         "api_startup",
-        gateway_mode=settings.helena_gateway_mode,
+        helena_base_url=settings.helena_base_url,
         db_url=settings.db_url,
     )
     yield
@@ -47,8 +40,10 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+app.add_middleware(AuditLogMiddleware)
 
 # Routers montados. Health en raíz para simplicidad del semáforo de Desidia.
 app.include_router(health.router, tags=["meta"])
 app.include_router(expediente.router, prefix="/api/v1", tags=["expediente"])
 app.include_router(sabana.router, prefix="/api/v1", tags=["sabana"])
+app.include_router(sync_status.router, prefix="/api/v1", tags=["sync"])

@@ -13,4 +13,4 @@ def test_health_devuelve_ok() -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    assert body["gateway_mode"] == "fake"
+    assert "helena_base_url" in body

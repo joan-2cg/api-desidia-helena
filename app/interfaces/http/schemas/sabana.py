@@ -17,6 +17,7 @@ class SyncSabanaIn(BaseModel):
 
 
 class SyncSabanaOut(BaseModel):
+    job_id: str
     cedula_abogado: str
     procesos_recibidos: int
     procesos_nuevos: int

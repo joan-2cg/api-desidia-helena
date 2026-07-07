@@ -42,6 +42,9 @@ include = ["app*"]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+markers = [
+    "real: ejercita el ambiente test REAL de Helena (red + credenciales en keyring, ver ADR-0007). Se salta limpio si no hay credenciales.",
+]
 
 [tool.coverage.run]
 source = ["app"]

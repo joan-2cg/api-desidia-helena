@@ -18,5 +18,5 @@ async def health(
     return {
         "status": "ok",
         "version": "0.1.0",
-        "gateway_mode": settings.helena_gateway_mode,
+        "helena_base_url": settings.helena_base_url,
     }

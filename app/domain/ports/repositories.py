@@ -9,6 +9,7 @@ from typing import Protocol
 
 from app.domain.entities.abogado import Abogado
 from app.domain.entities.proceso import Proceso
+from app.domain.entities.sync_job import SyncJob
 
 
 class ProcesoRepositoryPort(Protocol):
@@ -25,3 +26,19 @@ class ProcesoRepositoryPort(Protocol):
 class AbogadoRepositoryPort(Protocol):
     async def get_by_cedula(self, cedula: str) -> Abogado | None: ...
     async def upsert(self, abogado: Abogado) -> None: ...
+
+
+class SyncJobRepositoryPort(Protocol):
+    """Trazabilidad de sync (RNF-09, RNF-10). Ver app/domain/entities/sync_job.py."""
+
+    async def hay_en_curso(self, cedula_abogado: str) -> bool:
+        """RNF-09: True si ya existe un job 'en_progreso' para esa cédula."""
+        ...
+
+    async def crear(self, job: SyncJob) -> None: ...
+
+    async def marcar_finalizado(
+        self, job_id: str, estado: str, resumen_json: str | None
+    ) -> None: ...
+
+    async def get(self, job_id: str) -> SyncJob | None: ...

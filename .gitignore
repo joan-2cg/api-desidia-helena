@@ -50,17 +50,33 @@ Desktop.ini
 logs/*.log
 !logs/.gitkeep
 
-# Data local dev
 data/*.db
 data/*.sqlite
 !data/.gitkeep
 
-# Claude Code (config, comandos y docs de agentes - no versionar)
 .claude/
 CLAUDE.md
 **/CLAUDE.md
 docs/GUIA_CLAUDE_CODE.md
 
-# Copia local de la BD legada de Desidia (432 MB, PII real - nunca al remoto)
 gestion_juridica.db
 _check_tables.py
+
+
+*.md
+!/README.md
+!/CONTRIBUTING.md
+!/docs/architecture.md
+!/docs/glossary.md
+!/docs/runbook.md
+
+
+
+docs/diario.md
+docs/estimacion_integracion_helena_*.md
+docs/reference/
+docs/CLAUDE.md
+docs/adr/**/*.md
+
+*.docx
+*.xlsx

@@ -1,39 +1,15 @@
-"""SCHEMA REESTRUCTURADO de la BD de Desidia.
-
-**Este archivo ES la reestructuración de la base de datos.**
-Ver ADR 0002 y app/infrastructure/persistence/CLAUDE.md §"Schema nuevo vs viejo".
-
-Diferencias clave respecto al schema legado (ver diccionario Excel):
-  1. Nombres consistentes en snake_case. Elimina inconsistencia
-     NumeroProceso (Actuaciones) vs Numero_Proceso (resto).
-  2. Foreign Keys DECLARADAS y activas con ondelete explícito.
-  3. Fechas como DateTime(timezone=True), no TEXT.
-  4. Cuantía como Numeric(18, 2), no TEXT.
-  5. Cédula del abogado como PK (era Id_Abogado autoincrement).
-  6. Asignacion como tabla histórica (RN-05) reemplaza vieja Apoderados
-     mal concebida que Erik detectó (21:13).
-  7. Se eliminan columnas muertas (0% de completitud en diccionario):
-     - Actuaciones.Fecha_inicia_Termino / Fecha_finaliza_Termino
-     - Data_Proceso.Link_Exp_Rama / Link_Litigio
-     - Sentencias.Tramite / Estado
-     - current_user.Helena_pwrd / Samai_pwrd (credenciales en keyring)
-  8. Nueva tabla audit_log para cumplimiento Ley 1581 (RNF-07).
-  9. Nueva tabla sync_jobs para trazabilidad de sync (RNF-10).
-
-Alembic genera migraciones a partir de estos modelos con:
-    alembic revision --autogenerate -m "descripcion"
-"""
-
 from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     Numeric,
     String,
     UniqueConstraint,
@@ -87,6 +63,35 @@ class ProcesoModel(Base):
         ForeignKey("abogados.cedula", ondelete="SET NULL")
     )
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    # --- Contrato real de Helena (confirmado 6 jul 2026) ---
+    # Aditivas, nullable: no rompen procesos ya migrados del histórico legado.
+    id_helena: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    radicado23: Mapped[str | None] = mapped_column(String(23))
+    fecha_radicacion: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fecha_demanda: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    id_juzgado: Mapped[str | None] = mapped_column(String(20))
+    juzgado: Mapped[str | None] = mapped_column(String(300))
+    id_tipo_proceso: Mapped[int | None] = mapped_column(Integer)
+    id_tipo_asunto: Mapped[int | None] = mapped_column(Integer)
+    tipo_asunto: Mapped[str | None] = mapped_column(String(200))
+    id_rol: Mapped[int | None] = mapped_column(Integer)
+    rol: Mapped[str | None] = mapped_column(String(100))
+    id_demanda: Mapped[int | None] = mapped_column(Integer)
+    demanda: Mapped[str | None] = mapped_column(String(100))
+    id_estado: Mapped[int | None] = mapped_column(Integer)
+    jurisdiccion: Mapped[str | None] = mapped_column(String(100))
+    id_jurisdiccion: Mapped[int | None] = mapped_column(Integer)
+    tipo_cuantia: Mapped[str | None] = mapped_column(String(50))
+    id_tipo_cuantia: Mapped[int | None] = mapped_column(Integer)
+    id_secretaria: Mapped[int | None] = mapped_column(Integer)
+    id_accion: Mapped[int | None] = mapped_column(Integer)
+    cedula_parte: Mapped[str | None] = mapped_column(String(20))
+    nombre_parte: Mapped[str | None] = mapped_column(String(300))
+    id_lt: Mapped[str | None] = mapped_column(String(20))
+    cedula_abogado_parte: Mapped[str | None] = mapped_column(String(20))
+    nombre_abogado_parte: Mapped[str | None] = mapped_column(String(300))
+    nombre_abogado: Mapped[str | None] = mapped_column(String(300))
 
     asignaciones: Mapped[list[AsignacionModel]] = relationship(
         back_populates="proceso",

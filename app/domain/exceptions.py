@@ -1,11 +1,3 @@
-"""Excepciones tipadas del dominio.
-
-Ver app/interfaces/CLAUDE.md tabla "Manejo de errores (mapping HTTP)".
-Se traducen a JSON en app/interfaces/http/errors.py:
-
-    { "error": { "codigo": "CODIGO", "detalle": "mensaje humano" } }
-"""
-
 from __future__ import annotations
 
 
@@ -66,3 +58,10 @@ class SyncYaEnCurso(DesidiaAPIError):
 
     codigo = "SYNC_YA_EN_CURSO"
     http_status = 409
+
+
+class SyncJobNoEncontrado(DesidiaAPIError):
+    """job_id no existe. Ver GET /api/v1/sync/status/{job_id}."""
+
+    codigo = "SYNC_JOB_NO_ENCONTRADO"
+    http_status = 404

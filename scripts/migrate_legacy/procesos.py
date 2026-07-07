@@ -1,13 +1,3 @@
-"""Etapa 2 y 3 — mapa de asignación activa, y Procesos (RN-04).
-
-RN-04 (solo procesos "en gestión"): el vocabulario REAL de `Helena.Estado`
-es {cerrado, cobro, finalización proceso, gestión, pago} — NINGUNO coincide
-con el vocabulario que asume `Proceso.esta_en_gestion()` (FINALIZADO/
-ARCHIVADO/TERMINADO, ver ADR-0005). Este módulo filtra en el ORIGEN: solo
-migra filas con Estado == "gestión" y las normaliza a "Activo" en el schema
-nuevo, que sí es compatible con `esta_en_gestion()`.
-"""
-
 from __future__ import annotations
 
 import sqlite3
