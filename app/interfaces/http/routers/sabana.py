@@ -1,4 +1,4 @@
-"""POST /api/v1/sabana/sync. RF-02, RF-03, RF-04. CLAUDE.md §9."""
+"""POST /api/v1/sabana/sync, GET /api/v1/sabana. RF-02 a RF-05. CLAUDE.md §9."""
 
 from __future__ import annotations
 
@@ -6,11 +6,37 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
+from app.application.use_cases.listar_procesos import ListarProcesos
 from app.application.use_cases.sync_sabana import SyncSabana
-from app.interfaces.http.dependencies import get_use_case_sync
-from app.interfaces.http.schemas.sabana import SyncSabanaIn, SyncSabanaOut
+from app.interfaces.http.dependencies import get_use_case_listar_procesos, get_use_case_sync
+from app.interfaces.http.schemas.sabana import ProcesoResumenOut, SyncSabanaIn, SyncSabanaOut
 
 router = APIRouter()
+
+
+@router.get(
+    "/sabana",
+    response_model=list[ProcesoResumenOut],
+    summary="Sábana plana completa de todos los procesos ya sincronizados (RF-05)",
+)
+async def listar_sabana(
+    use_case: Annotated[ListarProcesos, Depends(get_use_case_listar_procesos)],
+) -> list[ProcesoResumenOut]:
+    procesos = await use_case.execute()
+    return [
+        ProcesoResumenOut(
+            numero_proceso=p.numero_proceso,
+            tipo_proceso=p.tipo_proceso,
+            despacho=p.despacho,
+            estado=p.estado,
+            cedula_abogado_activo=p.cedula_abogado_activo,
+            nombre_abogado=p.nombre_abogado,
+            fecha_radicacion=p.fecha_radicacion,
+            cuantia=p.cuantia,
+            id_helena=p.id_helena,
+        )
+        for p in procesos
+    ]
 
 
 @router.post(

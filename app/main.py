@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from app.config import get_settings
 from app.interfaces.http.errors import register_exception_handlers
 from app.interfaces.http.middleware import AuditLogMiddleware
-from app.interfaces.http.routers import expediente, health, sabana, sync_status
+from app.interfaces.http.routers import auth, expediente, health, sabana, sync_status
 from app.shared.logging import configure_logging, get_logger
 
 
@@ -44,6 +44,7 @@ app.add_middleware(AuditLogMiddleware)
 
 # Routers montados. Health en raíz para simplicidad del semáforo de Desidia.
 app.include_router(health.router, tags=["meta"])
+app.include_router(auth.router, prefix="/api/v1", tags=["auth"])
 app.include_router(expediente.router, prefix="/api/v1", tags=["expediente"])
 app.include_router(sabana.router, prefix="/api/v1", tags=["sabana"])
 app.include_router(sync_status.router, prefix="/api/v1", tags=["sync"])

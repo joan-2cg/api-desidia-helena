@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sqlalchemy import select
 from sqlalchemy.dialects.sqlite import insert as sqlite_upsert
@@ -31,6 +31,14 @@ class SqliteProcesoRepository:
         if row is None:
             return None
         return self._to_entity(row)
+
+    async def listar_todos(self) -> list[Proceso]:
+        """RF-05: sábana plana completa — sin `selectinload` de documentos ni
+        asignaciones (evita N+1 en listados de miles de filas). Usar
+        `get_by_numero` cuando sí se necesite el expediente completo."""
+        stmt = select(ProcesoModel)
+        result = await self.session.execute(stmt)
+        return [self._to_entity_liviano(row) for row in result.scalars().all()]
 
     async def upsert(self, proceso: Proceso) -> None:
         await self._upsert_proceso(proceso)
@@ -139,7 +147,31 @@ class SqliteProcesoRepository:
         await self.session.execute(stmt)
 
     @staticmethod
+    def _to_entity_liviano(row: ProcesoModel) -> Proceso:
+        """Sin `documentos` — no toca la relación SQLAlchemy (evita N+1/lazy
+        load en contexto async). Usar en listados masivos."""
+        return SqliteProcesoRepository._campos_base(row)
+
+    @staticmethod
     def _to_entity(row: ProcesoModel) -> Proceso:
+        base = SqliteProcesoRepository._campos_base(row)
+        return replace(
+            base,
+            documentos=tuple(
+                Documento(
+                    numero_proceso=d.numero_proceso,
+                    link=d.link,
+                    tipo=d.tipo,
+                    fecha_notificacion=d.fecha_notificacion,
+                    fecha_creacion=d.fecha_creacion,
+                    nombre_archivo=d.nombre_archivo,
+                )
+                for d in row.documentos
+            ),
+        )
+
+    @staticmethod
+    def _campos_base(row: ProcesoModel) -> Proceso:
         return Proceso(
             numero_proceso=row.numero_proceso,
             tipo_proceso=row.tipo_proceso,
@@ -180,15 +212,4 @@ class SqliteProcesoRepository:
             cedula_abogado_parte=row.cedula_abogado_parte,
             nombre_abogado_parte=row.nombre_abogado_parte,
             nombre_abogado=row.nombre_abogado,
-            documentos=tuple(
-                Documento(
-                    numero_proceso=d.numero_proceso,
-                    link=d.link,
-                    tipo=d.tipo,
-                    fecha_notificacion=d.fecha_notificacion,
-                    fecha_creacion=d.fecha_creacion,
-                    nombre_archivo=d.nombre_archivo,
-                )
-                for d in row.documentos
-            ),
         )

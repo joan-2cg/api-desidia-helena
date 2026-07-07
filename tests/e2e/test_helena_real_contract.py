@@ -1,17 +1,9 @@
-"""Tests e2e contra el ambiente TEST REAL de Helena (ADR-0007).
-
-Marcados `@pytest.mark.real` — requieren credenciales en `keyring` y red
-hacia `https://www.medellin.gov.co/test`. Se saltan limpio si no hay
-credenciales (fixture `helena_credenciales_reales` en `conftest.py`).
-
-Correr solo estos: `pytest tests/e2e -m real`
-"""
-
 from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.infrastructure.auth.session_cache import get_session_cache
 from app.main import app
 
 pytestmark = pytest.mark.real
@@ -20,9 +12,17 @@ CEDULA_REAL_CONOCIDA = "1031126784"
 NUMERO_PROCESO_REAL_CONOCIDO = "05001333302120150008900"
 
 
-def test_sabana_sync_real_trae_procesos_del_abogado(
-    helena_credenciales_reales: tuple[str, str],  # noqa: ARG001 — fixture solo dispara el skip
-) -> None:
+@pytest.fixture(autouse=True)
+def _login_real(helena_credenciales_reales: tuple[str, str]):
+    usuario, password = helena_credenciales_reales
+    client = TestClient(app)
+    login = client.post("/api/v1/auth/login", json={"usuario": usuario, "password": password})
+    assert login.status_code == 200
+    yield
+    get_session_cache().clear()
+
+
+def test_sabana_sync_real_trae_procesos_del_abogado() -> None:
     client = TestClient(app)
     response = client.post(
         "/api/v1/sabana/sync",
@@ -36,9 +36,7 @@ def test_sabana_sync_real_trae_procesos_del_abogado(
     assert body["warnings"] == []
 
 
-def test_expediente_real_devuelve_proceso_ya_sincronizado(
-    helena_credenciales_reales: tuple[str, str],  # noqa: ARG001 — fixture solo dispara el skip
-) -> None:
+def test_expediente_real_devuelve_proceso_ya_sincronizado() -> None:
     client = TestClient(app)
     sync = client.post("/api/v1/sabana/sync", json={"cedula_abogado": CEDULA_REAL_CONOCIDA})
     assert sync.status_code == 200
@@ -55,6 +53,20 @@ def test_expediente_real_devuelve_proceso_ya_sincronizado(
     )
     assert body["cuantia"] == "0.00"
 
+    # Hallazgo 2026-07-07: ExpedienteOut/router solo exponían los campos
+    # heredados del schema legado y descartaban en silencio los del contrato
+    # real de Helena, aunque ya estuvieran en la BD — RF-01 exige expediente
+    # completo. Estos campos deben viajar en la respuesta HTTP, no solo vivir
+    # en la entidad de dominio.
+    assert body["id_helena"] == 30378
+    assert body["radicado23"] == NUMERO_PROCESO_REAL_CONOCIDO
+    assert body["rol"] == "demandado"
+    assert body["demanda"] == "en contra"
+    assert body["jurisdiccion"] == "contenciosa administrativa"
+    assert body["tipo_asunto"] == "procesos judiciales"
+    assert body["cedula_parte"] == "547597"
+    assert body["nombre_abogado"] == "erik neftali ruiz mora"
+
     # RN clave: este proceso trae documentos reales — si `documentos` sale
     # vacío, la fusión procesos+documentos por `id_helena` en SyncSabana
     # está rota, aunque el resto del expediente se vea bien.
@@ -64,9 +76,7 @@ def test_expediente_real_devuelve_proceso_ya_sincronizado(
     assert documento["nombre_archivo"]
 
 
-def test_sync_real_es_idempotente(
-    helena_credenciales_reales: tuple[str, str],  # noqa: ARG001 — fixture solo dispara el skip
-) -> None:
+def test_sync_real_es_idempotente() -> None:
     """RNF-09: repetir el sync no debe duplicar — la segunda corrida solo
     debe actualizar, nunca crear procesos nuevos."""
     client = TestClient(app)
@@ -80,9 +90,7 @@ def test_sync_real_es_idempotente(
     assert cuerpo["procesos_actualizados"] == cuerpo["procesos_recibidos"]
 
 
-def test_sync_status_real_queda_completado(
-    helena_credenciales_reales: tuple[str, str],  # noqa: ARG001 — fixture solo dispara el skip
-) -> None:
+def test_sync_status_real_queda_completado() -> None:
     client = TestClient(app)
     sync = client.post("/api/v1/sabana/sync", json={"cedula_abogado": CEDULA_REAL_CONOCIDA})
     job_id = sync.json()["job_id"]
@@ -92,9 +100,7 @@ def test_sync_status_real_queda_completado(
     assert status.json()["estado"] == "completado"
 
 
-def test_sync_real_rechaza_cedula_invalida(
-    helena_credenciales_reales: tuple[str, str],  # noqa: ARG001 — fixture solo dispara el skip
-) -> None:
+def test_sync_real_rechaza_cedula_invalida() -> None:
     client = TestClient(app)
     response = client.post("/api/v1/sabana/sync", json={"cedula_abogado": "abc"})
     assert response.status_code == 422

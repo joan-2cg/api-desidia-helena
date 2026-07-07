@@ -65,3 +65,14 @@ class SyncJobNoEncontrado(DesidiaAPIError):
 
     codigo = "SYNC_JOB_NO_ENCONTRADO"
     http_status = 404
+
+
+class SesionNoIniciada(DesidiaAPIError):
+    """No hay credenciales de Helena en el caché de sesión (ADR-0006).
+
+    Desidia debe mostrar la pantalla de login y llamar
+    POST /api/v1/auth/login antes de reintentar.
+    """
+
+    codigo = "SESION_NO_INICIADA"
+    http_status = 401

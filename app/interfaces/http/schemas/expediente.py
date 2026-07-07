@@ -28,6 +28,8 @@ class DocumentoOut(BaseModel):
 
 class ExpedienteOut(BaseModel):
     numero_proceso: str
+
+    # --- Heredados del schema legado (datos migrados del histórico) ---
     tipo_proceso: str | None = None
     solicitante: str | None = None
     despacho: str | None = None
@@ -39,5 +41,36 @@ class ExpedienteOut(BaseModel):
     secretaria_generadora: str | None = None
     cuantia: Decimal | None = None
     cedula_abogado_activo: str | None = None
+
+    # --- Contrato real de Helena (confirmado 6 jul 2026) ---
+    # Sin estos campos el expediente sale incompleto (RF-01) aunque la BD y
+    # el dominio ya los tengan — ver hallazgo 2026-07-07.
+    id_helena: int | None = None
+    radicado23: str | None = None
+    fecha_radicacion: datetime | None = None
+    fecha_demanda: datetime | None = None
+    id_juzgado: str | None = None
+    juzgado: str | None = None
+    id_tipo_proceso: int | None = None
+    id_tipo_asunto: int | None = None
+    tipo_asunto: str | None = None
+    id_rol: int | None = None
+    rol: str | None = None
+    id_demanda: int | None = None
+    demanda: str | None = None
+    id_estado: int | None = None
+    jurisdiccion: str | None = None
+    id_jurisdiccion: int | None = None
+    tipo_cuantia: str | None = None
+    id_tipo_cuantia: int | None = None
+    id_secretaria: int | None = None
+    id_accion: int | None = None
+    cedula_parte: str | None = None
+    nombre_parte: str | None = None
+    id_lt: str | None = None
+    cedula_abogado_parte: str | None = None
+    nombre_abogado_parte: str | None = None
+    nombre_abogado: str | None = None
+
     apoderados: list[ApoderadoOut] = Field(default_factory=list)
     documentos: list[DocumentoOut] = Field(default_factory=list)

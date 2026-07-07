@@ -22,6 +22,11 @@ class ProcesoRepositoryPort(Protocol):
         """Retorna (nuevos, actualizados). Idempotente."""
         ...
 
+    async def listar_todos(self) -> list[Proceso]:
+        """RF-05: sábana plana completa, sin filtro por cédula ni documentos
+        embebidos — para listados masivos (ej. tabla principal de Desidia)."""
+        ...
+
 
 class AbogadoRepositoryPort(Protocol):
     async def get_by_cedula(self, cedula: str) -> Abogado | None: ...
