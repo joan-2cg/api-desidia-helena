@@ -71,6 +71,8 @@ class ExpedienteOut(BaseModel):
     cedula_abogado_parte: str | None = None
     nombre_abogado_parte: str | None = None
     nombre_abogado: str | None = None
+    anio_decision: int | None = None
+    """Años estimados que puede tomar resolverse el proceso (P-10, resuelto 7 jul)."""
 
     apoderados: list[ApoderadoOut] = Field(default_factory=list)
     documentos: list[DocumentoOut] = Field(default_factory=list)

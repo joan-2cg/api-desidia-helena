@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
+from app.domain.entities.asignacion import Asignacion
 from app.domain.entities.documento import Documento
 from app.domain.entities.proceso import Proceso
 
@@ -26,6 +27,30 @@ def _parse_int(valor: Any) -> int | None:
     return int(valor)
 
 
+def _construir_asignacion_activa(
+    raw: dict[str, Any], numero_proceso: str
+) -> tuple[Asignacion, ...]:
+    """RN-05/RN-07/P-09 (resuelto 7 jul con Erik): Helena ahora expone
+    `fechaAsignacion` — el proceso siempre trae el abogado *actualmente*
+    asignado, así que la asignación resultante se marca "Activo".
+
+    No detecta reasignaciones (cerrar la asignación anterior con
+    `fecha_fin` si cambia el abogado) — simplificación aceptada por ahora,
+    ver hallazgo 2026-07-08."""
+    fecha_asignacion = _parse_fecha(raw.get("fechaAsignacion"))
+    cedula_abogado = raw.get("cedulaAbogado")
+    if fecha_asignacion is None or not cedula_abogado:
+        return ()
+    return (
+        Asignacion(
+            numero_proceso=numero_proceso,
+            cedula_abogado=cedula_abogado,
+            fecha_asignacion=fecha_asignacion,
+            estado="Activo",
+        ),
+    )
+
+
 def raw_to_proceso(raw: dict[str, Any]) -> Proceso:
     """Convierte un item de `GET .../procesos?docabogado=` en `Proceso`.
 
@@ -33,8 +58,9 @@ def raw_to_proceso(raw: dict[str, Any]) -> Proceso:
     `SyncSabana` por `id_helena`.
     """
     juzgado = raw.get("juzgado")
+    numero_proceso = str(raw["radicado23"])
     return Proceso(
-        numero_proceso=str(raw["radicado23"]),
+        numero_proceso=numero_proceso,
         id_helena=_parse_int(raw.get("id")),
         radicado23=raw.get("radicado23"),
         fecha_radicacion=_parse_fecha(raw.get("fechaRadicacion")),
@@ -68,6 +94,8 @@ def raw_to_proceso(raw: dict[str, Any]) -> Proceso:
         apoderado_contraparte=raw.get("nombreAbogadoParte"),
         cedula_abogado_activo=raw.get("cedulaAbogado"),
         nombre_abogado=raw.get("nombreAbogado"),
+        anio_decision=_parse_int(raw.get("anioDecision")),
+        asignaciones=_construir_asignacion_activa(raw, numero_proceso),
     )
 
 

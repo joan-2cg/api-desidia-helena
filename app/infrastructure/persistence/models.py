@@ -92,6 +92,7 @@ class ProcesoModel(Base):
     cedula_abogado_parte: Mapped[str | None] = mapped_column(String(20))
     nombre_abogado_parte: Mapped[str | None] = mapped_column(String(300))
     nombre_abogado: Mapped[str | None] = mapped_column(String(300))
+    anio_decision: Mapped[int | None] = mapped_column(Integer)
 
     asignaciones: Mapped[list[AsignacionModel]] = relationship(
         back_populates="proceso",

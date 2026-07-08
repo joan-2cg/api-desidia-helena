@@ -113,3 +113,17 @@ async def test_upsert_many_cuenta_cambio_de_radicado_como_actualizado(
     )
 
     assert (nuevos, actualizados) == (0, 1)
+
+
+async def test_anio_decision_persiste_y_se_recupera(in_memory_session: AsyncSession) -> None:
+    """P-10 resuelta 7 jul: anioDecision es relevante para el dominio."""
+    repo = SqliteProcesoRepository(session=in_memory_session)
+    ahora = datetime.now(UTC)
+    await repo.upsert(
+        Proceso(numero_proceso="NP-ANIO", estado="gestión", fetched_at=ahora, anio_decision=4)
+    )
+
+    completo = await repo.get_by_numero("NP-ANIO")
+
+    assert completo is not None
+    assert completo.anio_decision == 4

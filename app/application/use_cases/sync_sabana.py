@@ -1,19 +1,3 @@
-"""Use case: sincronizar sábana de procesos por abogado desde Helena.
-
-Cubre RF-02, RF-03, RF-06, RF-08. Ver app/application/CLAUDE.md.
-
-RF-04 (filtro por rango de `fecha_asignacion`) está en pausa: el contrato
-real de Helena (confirmado 6 jul 2026) no expone ningún campo de fecha de
-asignación del abogado al proceso — ver P-09 en `CLAUDE.md` raíz §14.
-Mientras no se resuelva con Erik/Miguel, si se piden `fecha_desde`/
-`fecha_hasta` el use case lo advierte en `ResumenSync.warnings` y NO filtra
-(mejor ser explícito que fingir un filtro incorrecto).
-
-RNF-09 + RNF-10: cada ejecución queda registrada en `sync_jobs`. Si ya hay
-un job `en_progreso` para la misma cédula, se rechaza con `SyncYaEnCurso`
-(409) en vez de lanzar una sincronización concurrente duplicada.
-"""
-
 from __future__ import annotations
 
 import json
@@ -22,6 +6,7 @@ import uuid
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
 
+from app.domain.entities.proceso import Proceso
 from app.domain.entities.sync_job import SyncJob
 from app.domain.exceptions import CedulaInvalida, RangoFechasInvertido, SyncYaEnCurso
 from app.domain.ports.helena_gateway import HelenaGatewayPort
@@ -62,12 +47,6 @@ class SyncSabana:
             raise SyncYaEnCurso(f"Ya hay una sincronización en curso para '{cedula_abogado}'")
 
         warnings: list[str] = []
-        if fecha_desde or fecha_hasta:
-            warnings.append(
-                "RF-04 no soportado por el contrato real de Helena: no expone "
-                "fecha_asignacion. Se ignoró el rango y se trajeron todos los "
-                "procesos activos del abogado. Ver P-09."
-            )
 
         job_id = uuid.uuid4().hex[:12]
         ahora = datetime.now(UTC)
@@ -98,6 +77,16 @@ class SyncSabana:
                 for p in procesos
             ]
 
+            if fecha_desde or fecha_hasta:
+                procesos, excluidos_sin_fecha = _filtrar_por_fecha_asignacion(
+                    procesos, fecha_desde, fecha_hasta
+                )
+                if excluidos_sin_fecha:
+                    warnings.append(
+                        f"RF-04: {excluidos_sin_fecha} proceso(s) sin fecha_asignacion "
+                        "se excluyeron del rango solicitado (dato no disponible)."
+                    )
+
             nuevos, actualizados = await self.proceso_repo.upsert_many(procesos)
         except Exception:
             await self.sync_job_repo.marcar_finalizado(job_id, estado="error", resumen_json=None)
@@ -120,3 +109,28 @@ def _a_datetime(valor: date | None) -> datetime | None:
     if valor is None:
         return None
     return datetime(valor.year, valor.month, valor.day, tzinfo=UTC)
+
+
+def _filtrar_por_fecha_asignacion(
+    procesos: list[Proceso], fecha_desde: date | None, fecha_hasta: date | None
+) -> tuple[list[Proceso], int]:
+    """RF-04/RN-07: filtra por la fecha de la asignación activa (P-09
+    resuelta 8 jul 2026 — Helena ahora expone `fechaAsignacion`).
+
+    Retorna (procesos_en_rango, cantidad_excluida_por_falta_de_dato). Un
+    proceso sin asignación activa (dato faltante) se excluye del rango en
+    vez de incluirlo a ciegas — más seguro que fingir certeza."""
+    en_rango: list[Proceso] = []
+    excluidos_sin_fecha = 0
+    for p in procesos:
+        asignacion = p.asignacion_activa()
+        if asignacion is None:
+            excluidos_sin_fecha += 1
+            continue
+        fecha = asignacion.fecha_asignacion.date()
+        if fecha_desde and fecha < fecha_desde:
+            continue
+        if fecha_hasta and fecha > fecha_hasta:
+            continue
+        en_rango.append(p)
+    return en_rango, excluidos_sin_fecha

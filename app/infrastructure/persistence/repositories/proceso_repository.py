@@ -147,6 +147,7 @@ class SqliteProcesoRepository:
             "cedula_abogado_parte": p.cedula_abogado_parte,
             "nombre_abogado_parte": p.nombre_abogado_parte,
             "nombre_abogado": p.nombre_abogado,
+            "anio_decision": p.anio_decision,
         }
         stmt = sqlite_upsert(ProcesoModel).values(**valores)
         actualizables = {k: v for k, v in valores.items() if k != "numero_proceso"}
@@ -253,4 +254,5 @@ class SqliteProcesoRepository:
             cedula_abogado_parte=row.cedula_abogado_parte,
             nombre_abogado_parte=row.nombre_abogado_parte,
             nombre_abogado=row.nombre_abogado,
+            anio_decision=row.anio_decision,
         )

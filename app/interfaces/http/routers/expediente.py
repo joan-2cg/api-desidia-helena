@@ -66,6 +66,7 @@ async def get_expediente(
         cedula_abogado_parte=proceso.cedula_abogado_parte,
         nombre_abogado_parte=proceso.nombre_abogado_parte,
         nombre_abogado=proceso.nombre_abogado,
+        anio_decision=proceso.anio_decision,
         apoderados=[
             ApoderadoOut(
                 identificacion=a.identificacion,

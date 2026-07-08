@@ -78,6 +78,10 @@ class Proceso:
     cedula_abogado_parte: str | None = None
     nombre_abogado_parte: str | None = None
     nombre_abogado: str | None = None
+    anio_decision: int | None = None
+    """Años estimados que puede tomar resolverse el proceso (P-10, resuelto
+    7 jul con Erik). `division`/`id_accion` se confirmaron irrelevantes y
+    Helena dejó de enviarlos — `id_accion` queda como campo muerto nullable."""
 
     def __post_init__(self) -> None:
         if not self.numero_proceso:

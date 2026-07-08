@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime
 import pytest
 
 from app.application.use_cases.sync_sabana import SyncSabana
+from app.domain.entities.asignacion import Asignacion
 from app.domain.entities.documento import Documento
 from app.domain.entities.proceso import Proceso
 from app.domain.entities.sync_job import SyncJob
@@ -25,13 +26,14 @@ _PROCESO = Proceso(
 
 
 class _FakeHelena:
-    def __init__(self, falla: bool = False) -> None:
+    def __init__(self, falla: bool = False, procesos: list[Proceso] | None = None) -> None:
         self.falla = falla
+        self._procesos = procesos if procesos is not None else [_PROCESO]
 
     async def obtener_procesos(self, cedula_abogado: str) -> list[Proceso]:  # noqa: ARG002
         if self.falla:
             raise RuntimeError("Helena no disponible")
-        return [_PROCESO]
+        return self._procesos
 
     async def obtener_documentos(self, _cedula_abogado: str) -> dict[int, tuple[Documento, ...]]:
         return {1: ()}
@@ -129,9 +131,66 @@ async def test_sync_sabana_valida_rango_fechas() -> None:
         )
 
 
-async def test_sync_sabana_advierte_si_piden_rango_de_fechas() -> None:
-    use_case = SyncSabana(
-        helena=_FakeHelena(), proceso_repo=_FakeProcesoRepo(), sync_job_repo=_FakeSyncJobRepo()
+def _proceso_con_asignacion(numero_proceso: str, id_helena: int, fecha_asignacion: date) -> Proceso:
+    return Proceso(
+        numero_proceso=numero_proceso,
+        id_helena=id_helena,
+        estado="gestión",
+        cedula_abogado_activo="43567890",
+        asignaciones=(
+            Asignacion(
+                numero_proceso=numero_proceso,
+                cedula_abogado="43567890",
+                fecha_asignacion=datetime(
+                    fecha_asignacion.year, fecha_asignacion.month, fecha_asignacion.day, tzinfo=UTC
+                ),
+                estado="Activo",
+            ),
+        ),
     )
+
+
+async def test_sync_sabana_filtra_por_rango_de_fecha_asignacion() -> None:
+    """P-09 resuelta 8 jul 2026: Helena ahora expone fechaAsignacion."""
+    dentro = _proceso_con_asignacion("NP-DENTRO", 1, date(2025, 6, 15))
+    fuera = _proceso_con_asignacion("NP-FUERA", 2, date(2024, 1, 1))
+    use_case = SyncSabana(
+        helena=_FakeHelena(procesos=[dentro, fuera]),
+        proceso_repo=_FakeProcesoRepo(),
+        sync_job_repo=_FakeSyncJobRepo(),
+    )
+
+    resumen = await use_case.execute(
+        "43567890", fecha_desde=date(2025, 1, 1), fecha_hasta=date(2025, 12, 31)
+    )
+
+    assert resumen.procesos_recibidos == 1
+    assert resumen.warnings == []
+
+
+async def test_sync_sabana_advierte_procesos_sin_fecha_asignacion_en_rango() -> None:
+    sin_asignacion = _PROCESO  # sin `asignaciones` -- dato faltante
+    use_case = SyncSabana(
+        helena=_FakeHelena(procesos=[sin_asignacion]),
+        proceso_repo=_FakeProcesoRepo(),
+        sync_job_repo=_FakeSyncJobRepo(),
+    )
+
     resumen = await use_case.execute("43567890", fecha_desde=date(2025, 1, 1))
-    assert any("P-09" in w for w in resumen.warnings)
+
+    assert resumen.procesos_recibidos == 0
+    assert any("sin fecha_asignacion" in w for w in resumen.warnings)
+
+
+async def test_sync_sabana_sin_rango_no_filtra_nada() -> None:
+    dentro = _proceso_con_asignacion("NP-A", 1, date(2020, 1, 1))
+    use_case = SyncSabana(
+        helena=_FakeHelena(procesos=[dentro]),
+        proceso_repo=_FakeProcesoRepo(),
+        sync_job_repo=_FakeSyncJobRepo(),
+    )
+
+    resumen = await use_case.execute("43567890")
+
+    assert resumen.procesos_recibidos == 1
+    assert resumen.warnings == []
