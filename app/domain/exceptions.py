@@ -76,3 +76,14 @@ class SesionNoIniciada(DesidiaAPIError):
 
     codigo = "SESION_NO_INICIADA"
     http_status = 401
+
+
+class ClienteNoAutorizado(DesidiaAPIError):
+    """Falta el header `X-Desidia-Client` o no coincide con el esperado (D-05).
+
+    Bind a 127.0.0.1 evita superficie externa, pero cualquier proceso local
+    podría llamar la API — este header confirma que el caller es Desidia.
+    """
+
+    codigo = "CLIENTE_NO_AUTORIZADO"
+    http_status = 403

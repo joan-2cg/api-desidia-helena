@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.sqlite import insert as sqlite_upsert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -52,20 +52,61 @@ class SqliteProcesoRepository:
         nuevos = 0
         actualizados = 0
         for p in procesos:
-            existente = await self.get_by_numero(p.numero_proceso)
+            existente = await self._existia_antes(p)
             await self._upsert_proceso(p)
             for a in p.asignaciones:
                 await self._upsert_asignacion(a)
             for d in p.documentos:
                 await self._upsert_documento(d)
-            if existente is None:
-                nuevos += 1
-            else:
+            if existente:
                 actualizados += 1
+            else:
+                nuevos += 1
         await self.session.commit()
         return nuevos, actualizados
 
+    async def _existia_antes(self, p: Proceso) -> bool:
+        """Considera tanto `numero_proceso` como `id_helena` — si el radicado
+        cambió (RN-05, ver `_renombrar_numero_proceso_si_cambio`), el proceso
+        ya existía aunque `numero_proceso` todavía no coincida."""
+        if p.id_helena is not None:
+            stmt = select(ProcesoModel.numero_proceso).where(ProcesoModel.id_helena == p.id_helena)
+            if (await self.session.execute(stmt)).scalar_one_or_none() is not None:
+                return True
+        return await self.get_by_numero(p.numero_proceso) is not None
+
+    async def _renombrar_numero_proceso_si_cambio(self, p: Proceso) -> None:
+        """RN-05 / CLAUDE.md §10: `id_helena` es la clave estable de Helena,
+        `radicado23` (== `numero_proceso`, nuestra PK) puede cambiar en medio
+        del proceso. Sin esto, un cambio de radicado creaba una fila
+        duplicada en vez de actualizar la existente (hallazgo 2026-07-07).
+
+        Si ya existe una fila con el mismo `id_helena` bajo un
+        `numero_proceso` distinto, renombra esa fila (y sus documentos/
+        asignaciones, que la referencian por FK) al nuevo valor — el UPSERT
+        normal que sigue después la actualiza como si nunca hubiera cambiado.
+        """
+        if p.id_helena is None:
+            return
+        stmt = select(ProcesoModel.numero_proceso).where(ProcesoModel.id_helena == p.id_helena)
+        numero_anterior = (await self.session.execute(stmt)).scalar_one_or_none()
+        if numero_anterior is None or numero_anterior == p.numero_proceso:
+            return
+
+        for modelo in (DocumentoModel, AsignacionModel):
+            await self.session.execute(
+                update(modelo)
+                .where(modelo.numero_proceso == numero_anterior)
+                .values(numero_proceso=p.numero_proceso)
+            )
+        await self.session.execute(
+            update(ProcesoModel)
+            .where(ProcesoModel.numero_proceso == numero_anterior)
+            .values(numero_proceso=p.numero_proceso)
+        )
+
     async def _upsert_proceso(self, p: Proceso) -> None:
+        await self._renombrar_numero_proceso_si_cambio(p)
         valores = {
             "numero_proceso": p.numero_proceso,
             "tipo_proceso": p.tipo_proceso,

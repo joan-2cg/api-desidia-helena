@@ -4,12 +4,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from app.main import app
 
-
-def test_listar_sabana_devuelve_200_y_una_lista() -> None:
-    client = TestClient(app)
-
+def test_listar_sabana_devuelve_200_y_una_lista(client: TestClient) -> None:
     response = client.get("/api/v1/sabana")
 
     assert response.status_code == 200
@@ -17,12 +13,12 @@ def test_listar_sabana_devuelve_200_y_una_lista() -> None:
     assert isinstance(body, list)
 
 
-def test_listar_sabana_incluye_proceso_ya_sincronizado_con_campos_completos() -> None:
+def test_listar_sabana_incluye_proceso_ya_sincronizado_con_campos_completos(
+    client: TestClient,
+) -> None:
     """Proceso real sincronizado en sesiones anteriores contra Helena test
     (ver docs/diario.md 2026-07-07) — confirma que la fila trae el contrato
     real, no solo los campos heredados del schema legado."""
-    client = TestClient(app)
-
     response = client.get("/api/v1/sabana")
 
     body = response.json()

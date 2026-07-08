@@ -61,3 +61,55 @@ async def test_listar_todos_vacio_si_no_hay_procesos(in_memory_session: AsyncSes
     repo = SqliteProcesoRepository(session=in_memory_session)
 
     assert await repo.listar_todos() == []
+
+
+async def test_cambio_de_radicado_renombra_en_vez_de_duplicar(
+    in_memory_session: AsyncSession,
+) -> None:
+    """RN-05 / hallazgo 2026-07-07: `id_helena` es la clave estable; el
+    `radicado23` (numero_proceso, nuestra PK) puede cambiar. Sin el fix,
+    esto creaba una fila duplicada en vez de actualizar la existente."""
+    repo = SqliteProcesoRepository(session=in_memory_session)
+    ahora = datetime.now(UTC)
+    original = Proceso(
+        numero_proceso="RADICADO-VIEJO",
+        id_helena=999,
+        estado="gestión",
+        fetched_at=ahora,
+        documentos=(Documento(numero_proceso="RADICADO-VIEJO", link="https://ejemplo.test/a.pdf"),),
+    )
+    await repo.upsert(original)
+
+    renombrado = Proceso(
+        numero_proceso="RADICADO-NUEVO",
+        id_helena=999,
+        estado="cerrado",
+        fetched_at=ahora,
+    )
+    await repo.upsert(renombrado)
+
+    todos = await repo.listar_todos()
+    assert [p.numero_proceso for p in todos] == ["RADICADO-NUEVO"], "no debe quedar duplicado"
+
+    completo = await repo.get_by_numero("RADICADO-NUEVO")
+    assert completo is not None
+    assert completo.estado == "cerrado"
+    assert len(completo.documentos) == 1, "el documento debe seguir al proceso renombrado"
+
+    assert await repo.get_by_numero("RADICADO-VIEJO") is None
+
+
+async def test_upsert_many_cuenta_cambio_de_radicado_como_actualizado(
+    in_memory_session: AsyncSession,
+) -> None:
+    repo = SqliteProcesoRepository(session=in_memory_session)
+    ahora = datetime.now(UTC)
+    await repo.upsert_many(
+        [Proceso(numero_proceso="RAD-1", id_helena=111, estado="gestión", fetched_at=ahora)]
+    )
+
+    nuevos, actualizados = await repo.upsert_many(
+        [Proceso(numero_proceso="RAD-2", id_helena=111, estado="gestión", fetched_at=ahora)]
+    )
+
+    assert (nuevos, actualizados) == (0, 1)

@@ -86,6 +86,41 @@ curl http://127.0.0.1:8000/health
 
 Desidia consulta este endpoint cada 30 segundos para pintar semáforo verde/rojo.
 
+## Header `X-Desidia-Client` (D-05, implementado 7 jul)
+
+Todo endpoint bajo `/api/v1/*` exige el header `X-Desidia-Client` (`ClientHeaderMiddleware`,
+`app/interfaces/http/middleware.py`). `/health` queda exento — sigue siendo el semáforo
+sin fricción.
+
+**⚠️ Riesgo operativo — dos configuraciones independientes que deben coincidir:**
+
+| Lado | Archivo | Clave |
+|---|---|---|
+| API (este repo) | `.env` / `Settings` | `ALLOWED_CLIENT` (default `control-desidia`) |
+| Desidia (`C:\RPA\Inventario`) | `config.ini`, sección `[api]` | `client_header` (default `control-desidia`) |
+
+Nada los sincroniza automáticamente — son archivos separados en máquinas/carpetas
+distintas. Si se cambia uno sin el otro (ej. rotar el valor por seguridad), Desidia
+empieza a recibir `403 CLIENTE_NO_AUTORIZADO` en todo, con el único síntoma visible
+siendo que la app deja de cargar expedientes/sábana (cae a fallback SQL local, que
+sigue funcionando, pero sin datos frescos de Helena).
+
+**Diagnóstico rápido si Desidia reporta datos "viejos" o falla el login:**
+
+```powershell
+# 1. Confirmar que el 403 es el problema
+curl http://127.0.0.1:8000/api/v1/auth/status -H "X-Desidia-Client: control-desidia"
+# Si responde 200 con el header pero Desidia igual falla, el config.ini de
+# Desidia tiene un valor distinto al configurado aquí.
+
+# 2. Ver el valor configurado en cada lado
+Get-Content C:\RPA\Inventario\config.ini | Select-String "client_header"
+python -c "from app.config import get_settings; print(get_settings().allowed_client)"
+```
+
+Revisar también `audit_log` — los rechazos quedan registrados con `resultado='error'`
+y el header (incorrecto) que se recibió, en la columna `usuario_local`.
+
 ## Cambiar de modo Fake a Real (Día 4)
 
 1. Editar `.env`: `HELENA_GATEWAY_MODE=real`.

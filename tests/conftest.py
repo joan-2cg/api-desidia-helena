@@ -15,10 +15,12 @@ from collections.abc import AsyncIterator
 
 import keyring
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.config import get_settings
 from app.infrastructure.persistence.models import Base
+from app.main import app
 
 
 @pytest.fixture(scope="session")
@@ -39,6 +41,17 @@ async def in_memory_session() -> AsyncIterator[AsyncSession]:
     async with factory() as session:
         yield session
     await engine.dispose()
+
+
+@pytest.fixture
+def client() -> TestClient:
+    """TestClient con `X-Desidia-Client` ya puesto (D-05, `ClientHeaderMiddleware`).
+
+    Todo test e2e que llame `/api/v1/*` debe usar este fixture en vez de
+    `TestClient(app)` directo, o el middleware lo rechaza con 403.
+    """
+    settings = get_settings()
+    return TestClient(app, headers={"X-Desidia-Client": settings.allowed_client})
 
 
 @pytest.fixture

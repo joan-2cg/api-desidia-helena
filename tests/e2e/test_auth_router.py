@@ -40,18 +40,14 @@ def _limpiar_session_cache():
     app.dependency_overrides.pop(get_helena_login_gateway_factory, None)
 
 
-def test_status_sin_login_no_esta_autenticado() -> None:
-    client = TestClient(app)
-
+def test_status_sin_login_no_esta_autenticado(client: TestClient) -> None:
     response = client.get("/api/v1/auth/status")
 
     assert response.status_code == 200
     assert response.json() == {"autenticado": False, "usuario": None}
 
 
-def test_login_guarda_sesion_y_status_la_refleja() -> None:
-    client = TestClient(app)
-
+def test_login_guarda_sesion_y_status_la_refleja(client: TestClient) -> None:
     login_response = client.post(
         "/api/v1/auth/login", json={"usuario": "jcardenas", "password": "secreta"}
     )
@@ -62,9 +58,7 @@ def test_login_guarda_sesion_y_status_la_refleja() -> None:
     assert status_response.json() == {"autenticado": True, "usuario": "jcardenas"}
 
 
-def test_login_no_expone_password_en_ninguna_respuesta() -> None:
-    client = TestClient(app)
-
+def test_login_no_expone_password_en_ninguna_respuesta(client: TestClient) -> None:
     login_response = client.post(
         "/api/v1/auth/login", json={"usuario": "jcardenas", "password": "secreta"}
     )
@@ -74,8 +68,7 @@ def test_login_no_expone_password_en_ninguna_respuesta() -> None:
     assert "secreta" not in status_response.text
 
 
-def test_logout_borra_sesion() -> None:
-    client = TestClient(app)
+def test_logout_borra_sesion(client: TestClient) -> None:
     client.post("/api/v1/auth/login", json={"usuario": "jcardenas", "password": "secreta"})
 
     logout_response = client.post("/api/v1/auth/logout")
@@ -85,11 +78,12 @@ def test_logout_borra_sesion() -> None:
     assert status_response.json() == {"autenticado": False, "usuario": None}
 
 
-def test_login_con_credenciales_invalidas_devuelve_502_y_no_deja_sesion() -> None:
+def test_login_con_credenciales_invalidas_devuelve_502_y_no_deja_sesion(
+    client: TestClient,
+) -> None:
     """Hallazgo 2026-07-07: antes de esta validación, cualquier usuario/
     contraseña quedaba "autenticado" sin verificación real contra Helena."""
     _usar_fake_login(credenciales_validas=False)
-    client = TestClient(app)
 
     login_response = client.post("/api/v1/auth/login", json={"usuario": "malo", "password": "malo"})
 
@@ -100,9 +94,7 @@ def test_login_con_credenciales_invalidas_devuelve_502_y_no_deja_sesion() -> Non
     assert status_response.json() == {"autenticado": False, "usuario": None}
 
 
-def test_sync_sin_login_previo_devuelve_401_sesion_no_iniciada() -> None:
-    client = TestClient(app)
-
+def test_sync_sin_login_previo_devuelve_401_sesion_no_iniciada(client: TestClient) -> None:
     response = client.post("/api/v1/sabana/sync", json={"cedula_abogado": "1031126784"})
 
     assert response.status_code == 401

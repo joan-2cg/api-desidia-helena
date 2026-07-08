@@ -1,10 +1,23 @@
+"""Tests e2e contra el ambiente TEST REAL de Helena (ADR-0007).
+
+Marcados `@pytest.mark.real` — requieren credenciales en `keyring` y red
+hacia `https://www.medellin.gov.co/test`. Se saltan limpio si no hay
+credenciales (fixture `helena_credenciales_reales` en `conftest.py`).
+
+Desde ADR-0006, `get_helena_gateway` ya no lee `keyring` directamente — toma
+las credenciales del caché de sesión de memoria. El fixture `_login_real`
+hace el login vía `POST /api/v1/auth/login` antes de cada test y limpia el
+caché después, para no filtrar la sesión real entre tests.
+
+Correr solo estos: `pytest tests/e2e -m real`
+"""
+
 from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.infrastructure.auth.session_cache import get_session_cache
-from app.main import app
 
 pytestmark = pytest.mark.real
 
@@ -13,21 +26,18 @@ NUMERO_PROCESO_REAL_CONOCIDO = "05001333302120150008900"
 
 
 @pytest.fixture(autouse=True)
-def _login_real(helena_credenciales_reales: tuple[str, str]):
+def _login_real(client: TestClient, helena_credenciales_reales: tuple[str, str]):
     usuario, password = helena_credenciales_reales
-    client = TestClient(app)
     login = client.post("/api/v1/auth/login", json={"usuario": usuario, "password": password})
     assert login.status_code == 200
     yield
     get_session_cache().clear()
 
 
-def test_sabana_sync_real_trae_procesos_del_abogado() -> None:
-    client = TestClient(app)
+def test_sabana_sync_real_trae_procesos_del_abogado(client: TestClient) -> None:
     response = client.post(
         "/api/v1/sabana/sync",
         json={"cedula_abogado": CEDULA_REAL_CONOCIDA},
-        headers={"X-Desidia-Client": "pytest-real"},
     )
     assert response.status_code == 200
     body = response.json()
@@ -36,8 +46,7 @@ def test_sabana_sync_real_trae_procesos_del_abogado() -> None:
     assert body["warnings"] == []
 
 
-def test_expediente_real_devuelve_proceso_ya_sincronizado() -> None:
-    client = TestClient(app)
+def test_expediente_real_devuelve_proceso_ya_sincronizado(client: TestClient) -> None:
     sync = client.post("/api/v1/sabana/sync", json={"cedula_abogado": CEDULA_REAL_CONOCIDA})
     assert sync.status_code == 200
 
@@ -76,10 +85,9 @@ def test_expediente_real_devuelve_proceso_ya_sincronizado() -> None:
     assert documento["nombre_archivo"]
 
 
-def test_sync_real_es_idempotente() -> None:
+def test_sync_real_es_idempotente(client: TestClient) -> None:
     """RNF-09: repetir el sync no debe duplicar — la segunda corrida solo
     debe actualizar, nunca crear procesos nuevos."""
-    client = TestClient(app)
     primera = client.post("/api/v1/sabana/sync", json={"cedula_abogado": CEDULA_REAL_CONOCIDA})
     assert primera.status_code == 200
 
@@ -90,8 +98,7 @@ def test_sync_real_es_idempotente() -> None:
     assert cuerpo["procesos_actualizados"] == cuerpo["procesos_recibidos"]
 
 
-def test_sync_status_real_queda_completado() -> None:
-    client = TestClient(app)
+def test_sync_status_real_queda_completado(client: TestClient) -> None:
     sync = client.post("/api/v1/sabana/sync", json={"cedula_abogado": CEDULA_REAL_CONOCIDA})
     job_id = sync.json()["job_id"]
 
@@ -100,7 +107,6 @@ def test_sync_status_real_queda_completado() -> None:
     assert status.json()["estado"] == "completado"
 
 
-def test_sync_real_rechaza_cedula_invalida() -> None:
-    client = TestClient(app)
+def test_sync_real_rechaza_cedula_invalida(client: TestClient) -> None:
     response = client.post("/api/v1/sabana/sync", json={"cedula_abogado": "abc"})
     assert response.status_code == 422

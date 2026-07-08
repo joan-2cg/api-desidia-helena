@@ -9,12 +9,41 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import Response
 
+from app.config import get_settings
+from app.domain.exceptions import ClienteNoAutorizado
 from app.infrastructure.persistence.database import get_session_factory
 from app.infrastructure.persistence.models import AuditLogModel
+from app.interfaces.http.errors import desidia_error_response
 from app.shared.logging import get_logger
 
 _PREFIJO_AUDITADO = "/api/v1/"
 _log = get_logger(__name__)
+
+
+class ClientHeaderMiddleware(BaseHTTPMiddleware):
+    """Exige el header `X-Desidia-Client` en todo `/api/v1/*` (D-05).
+
+    Bind a 127.0.0.1 evita superficie externa, pero cualquier proceso local
+    podría llamar la API — este header confirma que el caller es Desidia.
+    `/health` queda fuera (sin prefijo `/api/v1/`), sigue siendo el semáforo
+    simple sin fricción.
+
+    Construye el JSON de error directamente en vez de solo `raise` — Starlette
+    no enruta las excepciones lanzadas dentro de un `BaseHTTPMiddleware` hacia
+    los handlers de `@app.exception_handler` (limitación conocida).
+    """
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        if not request.url.path.startswith(_PREFIJO_AUDITADO):
+            return await call_next(request)
+
+        settings = get_settings()
+        if request.headers.get("X-Desidia-Client") != settings.allowed_client:
+            return desidia_error_response(
+                ClienteNoAutorizado("Header X-Desidia-Client ausente o inválido")
+            )
+
+        return await call_next(request)
 
 
 class AuditLogMiddleware(BaseHTTPMiddleware):
