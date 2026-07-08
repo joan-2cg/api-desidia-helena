@@ -53,10 +53,12 @@ omit = ["app/infrastructure/persistence/migrations/*"]
 [tool.black]
 line-length = 100
 target-version = ["py313"]
+extend-exclude = "integrations/desidia_client"
 
 [tool.ruff]
 line-length = 100
 target-version = "py313"
+extend-exclude = ["integrations/desidia_client"]
 
 [tool.ruff.lint]
 select = ["E","F","I","N","UP","B","A","C4","SIM","RET","ARG","PL","RUF"]

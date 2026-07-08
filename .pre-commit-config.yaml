@@ -1,3 +1,6 @@
+
+exclude: ^integrations/desidia_client/
+
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.7.0
