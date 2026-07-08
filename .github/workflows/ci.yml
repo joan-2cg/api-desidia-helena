@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "feature"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  quality:
+    name: ruff + black + mypy + pytest
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: ruff (lint)
+        run: ruff check app tests scripts
+
+      - name: black (formato)
+        run: black --check app tests scripts
+
+      - name: mypy --strict
+        run: mypy app
+
+      - name: pytest (sin tests @real — requieren red y credenciales)
+        run: pytest -m "not real" --cov=app --cov-report=term-missing
