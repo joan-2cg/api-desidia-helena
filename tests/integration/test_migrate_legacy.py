@@ -148,14 +148,14 @@ def test_migracion_es_idempotente(legacy_con, target_engine):
     with target_engine.connect() as conn:
         conteo_1 = {
             tabla: conn.execute(text(f"SELECT COUNT(*) FROM {tabla}")).scalar()
-            for tabla in ("abogados", "procesos", "asignaciones", "documentos")
+            for tabla in ("abogados_helena", "procesos", "asignaciones", "documentos")
         }
 
     _migrar_todo(legacy_con, target_engine)
     with target_engine.connect() as conn:
         conteo_2 = {
             tabla: conn.execute(text(f"SELECT COUNT(*) FROM {tabla}")).scalar()
-            for tabla in ("abogados", "procesos", "asignaciones", "documentos")
+            for tabla in ("abogados_helena", "procesos", "asignaciones", "documentos")
         }
 
     assert conteo_1 == conteo_2
@@ -164,6 +164,6 @@ def test_migracion_es_idempotente(legacy_con, target_engine):
 def test_dry_run_no_persiste_nada(legacy_con, target_engine):
     _migrar_todo(legacy_con, target_engine, dry_run=True)
     with target_engine.connect() as conn:
-        for tabla in ("abogados", "procesos", "asignaciones", "documentos"):
+        for tabla in ("abogados_helena", "procesos", "asignaciones", "documentos"):
             conteo = conn.execute(text(f"SELECT COUNT(*) FROM {tabla}")).scalar()
             assert conteo == 0, f"{tabla} tiene {conteo} filas tras un dry-run"

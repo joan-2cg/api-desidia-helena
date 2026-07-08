@@ -27,7 +27,11 @@ class Base(DeclarativeBase):
 class AbogadoModel(Base):
     """Catálogo de abogados. RN-06: cédula es la PK."""
 
-    __tablename__ = "abogados"
+    # Nombre distinto de la tabla legada `Abogados` de Desidia: SQLite compara
+    # nombres de tabla sin distinguir mayúsculas/minúsculas, así que "abogados"
+    # y "Abogados" colisionan en el mismo gestion_juridica.db (D-12). Ver
+    # hallazgo 2026-07-08 en docs/diario.md.
+    __tablename__ = "abogados_helena"
 
     cedula: Mapped[str] = mapped_column(String(20), primary_key=True)
     nombres: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -60,7 +64,7 @@ class ProcesoModel(Base):
     secretaria_generadora: Mapped[str | None] = mapped_column(String(200))
     cuantia: Mapped[Decimal | None] = mapped_column(Numeric(18, 2))
     cedula_abogado_activo: Mapped[str | None] = mapped_column(
-        ForeignKey("abogados.cedula", ondelete="SET NULL")
+        ForeignKey("abogados_helena.cedula", ondelete="SET NULL")
     )
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
@@ -122,7 +126,7 @@ class AsignacionModel(Base):
         ForeignKey("procesos.numero_proceso", ondelete="CASCADE"), nullable=False
     )
     cedula_abogado: Mapped[str] = mapped_column(
-        ForeignKey("abogados.cedula", ondelete="RESTRICT"), nullable=False
+        ForeignKey("abogados_helena.cedula", ondelete="RESTRICT"), nullable=False
     )
     fecha_asignacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     fecha_fin: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
