@@ -1,10 +1,3 @@
-"""Excepciones tipadas del dominio.
-
-Ver app/interfaces/CLAUDE.md tabla "Manejo de errores (mapping HTTP)".
-Se traducen a JSON en app/interfaces/http/errors.py:
-
-    { "error": { "codigo": "CODIGO", "detalle": "mensaje humano" } }
-"""
 from __future__ import annotations
 
 
@@ -41,23 +34,56 @@ class RangoFechasInvertido(DesidiaAPIError):
 
 class HelenaUnavailable(DesidiaAPIError):
     """Helena respondió 5xx o hubo error de red."""
+
     codigo = "HELENA_UNAVAILABLE"
     http_status = 502
 
 
 class HelenaTimeout(DesidiaAPIError):
     """Timeout en llamada a Helena. HELENA_TIMEOUT_S en .env."""
+
     codigo = "HELENA_TIMEOUT"
     http_status = 504
 
 
 class HelenaAuthError(DesidiaAPIError):
     """Helena respondió 401/403. No reintentar; forzar reauth."""
+
     codigo = "HELENA_AUTH_ERROR"
     http_status = 502
 
 
 class SyncYaEnCurso(DesidiaAPIError):
     """Sync duplicado para la misma cédula."""
+
     codigo = "SYNC_YA_EN_CURSO"
     http_status = 409
+
+
+class SyncJobNoEncontrado(DesidiaAPIError):
+    """job_id no existe. Ver GET /api/v1/sync/status/{job_id}."""
+
+    codigo = "SYNC_JOB_NO_ENCONTRADO"
+    http_status = 404
+
+
+class SesionNoIniciada(DesidiaAPIError):
+    """No hay credenciales de Helena en el caché de sesión (ADR-0006).
+
+    Desidia debe mostrar la pantalla de login y llamar
+    POST /api/v1/auth/login antes de reintentar.
+    """
+
+    codigo = "SESION_NO_INICIADA"
+    http_status = 401
+
+
+class ClienteNoAutorizado(DesidiaAPIError):
+    """Falta el header `X-Desidia-Client` o no coincide con el esperado (D-05).
+
+    Bind a 127.0.0.1 evita superficie externa, pero cualquier proceso local
+    podría llamar la API — este header confirma que el caller es Desidia.
+    """
+
+    codigo = "CLIENTE_NO_AUTORIZADO"
+    http_status = 403

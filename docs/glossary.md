@@ -1,8 +1,8 @@
 # Glosario
 
-> Última actualización: 3 jul 2026
-
-Glosario del dominio jurídico + términos técnicos usados en este proyecto. Ante duda de vocabulario en una reunión, un ADR o un PR, consultar aquí antes de asumir.
+Glosario del dominio jurídico y términos técnicos usados en este proyecto.
+Ante cualquier duda de vocabulario en un PR o revisión de código, consultar
+aquí antes de asumir.
 
 ---
 
@@ -12,7 +12,7 @@ Glosario del dominio jurídico + términos técnicos usados en este proyecto. An
 
 **Actuación.** Cada movimiento oficial en un proceso judicial: notificaciones, audiencias, autos, sentencias, archivos, admisiones. En Desidia se persisten en la tabla `Actuaciones`. **No provienen de Helena** — vienen de la Rama Judicial vía SAMAI o de la web pública de la Rama.
 
-**Apoderado.** Representante legal formal de una parte en un proceso. En Desidia hoy hay una tabla llamada `Apoderados` que, según Erik en la reunión, en realidad modela **procesos asignados a abogados**, no apoderados. Se reestructura en esta versión (ver `docs/adr/0001-anti-corruption-layer.md`).
+**Apoderado.** Representante legal formal de una parte en un proceso. La tabla legada `Apoderados` de Desidia en realidad modelaba **procesos asignados a abogados**, no apoderados propiamente — se reestructuró como la tabla `asignaciones` en el esquema nuevo.
 
 **Apoderado contraparte.** Abogado que representa a la otra parte (el demandante o demandado según sea el caso). Es un dato descriptivo, no relacional.
 
@@ -64,7 +64,7 @@ Glosario del dominio jurídico + términos técnicos usados en este proyecto. An
 
 **Sustitución.** Cambio de un apoderado por otro en un proceso. En la BD nueva se modela como una nueva fila en `asignaciones` con estado `Sustituido` y `fecha_fin` en la anterior.
 
-**Tarjeta profesional.** Documento que acredita habilitación para ejercer la abogacía. Emitido por el Consejo Superior de la Judicatura. En la BD vieja está en el campo `Abogados.TP`. **Pendiente confirmar con Miguel** si el `TP` es tarjeta o cédula (pregunta abierta #2).
+**Tarjeta profesional.** Documento que acredita habilitación para ejercer la abogacía. Emitido por el Consejo Superior de la Judicatura. En la BD legada de Desidia está en el campo `Abogados.TP` — confirmado que es la tarjeta profesional, no la cédula.
 
 **Tercería.** Contrato bajo el cual un abogado externo presta servicios profesionales a la Subsecretaría. Los cuatro abogados usuarios de Desidia trabajan bajo esta figura.
 
@@ -126,7 +126,7 @@ Glosario del dominio jurídico + términos técnicos usados en este proyecto. An
 
 **FK (Foreign Key).** Llave foránea. Restricción de integridad referencial entre dos tablas.
 
-**Gateway.** Objeto que abstrae un sistema externo. Aquí `HelenaGateway` (port) tiene dos adapters: `FakeHelenaGateway` para dev, `HelenaHttpGateway` para producción.
+**Gateway.** Objeto que abstrae un sistema externo. Aquí `HelenaGatewayPort` (el contrato) tiene una única implementación real, `HelenaHttpGateway`, que habla con los servicios REST de Helena.
 
 **httpx.** Cliente HTTP moderno para Python. Async nativo, compatible con `requests` en API.
 

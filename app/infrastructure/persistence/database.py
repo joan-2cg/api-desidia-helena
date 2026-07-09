@@ -2,9 +2,11 @@
 
 Ver ADR 0002 (SQLite con SQLAlchemy) y app/infrastructure/persistence/CLAUDE.md.
 """
+
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+from functools import lru_cache
 from typing import Any
 
 from sqlalchemy.ext.asyncio import (
@@ -16,11 +18,9 @@ from sqlalchemy.ext.asyncio import (
 
 from app.config import get_settings
 
-_engine: AsyncEngine | None = None
-_session_factory: async_sessionmaker[AsyncSession] | None = None
 
-
-def _init_engine() -> AsyncEngine:
+@lru_cache
+def get_engine() -> AsyncEngine:
     settings = get_settings()
     connect_args: dict[str, Any] = {}
     return create_async_engine(
@@ -31,20 +31,9 @@ def _init_engine() -> AsyncEngine:
     )
 
 
-def get_engine() -> AsyncEngine:
-    global _engine
-    if _engine is None:
-        _engine = _init_engine()
-    return _engine
-
-
+@lru_cache
 def get_session_factory() -> async_sessionmaker[AsyncSession]:
-    global _session_factory
-    if _session_factory is None:
-        _session_factory = async_sessionmaker(
-            get_engine(), expire_on_commit=False, class_=AsyncSession
-        )
-    return _session_factory
+    return async_sessionmaker(get_engine(), expire_on_commit=False, class_=AsyncSession)
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:

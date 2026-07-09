@@ -1,17 +1,15 @@
-"""Configuración global de la aplicación.
-
-Cargada desde variables de entorno o archivo .env (via pydantic-settings).
-Se inyecta por Depends() en los routers.
-
-Ver `CLAUDE.md` raíz §5 (decisiones firmes) y §20 (comandos).
-"""
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# ADR-0007: se eliminó HelenaGatewayMode / FakeHelenaGateway — HelenaHttpGateway
+# es la única implementación. Las pruebas contra Helena corren contra el
+# ambiente test real, marcadas @pytest.mark.real.
 
 
 class Settings(BaseSettings):
@@ -26,10 +24,9 @@ class Settings(BaseSettings):
     # --- Helena --------------------------------------------------------------
     # Ver D-04 (Basic Auth) y ADR 0003.
     # P-03 pendiente: URL exacta la confirma Erik.
-    helena_base_url: str = Field(default="https://www.medellin.gov.co/helena-api")
+    helena_base_url: str = Field(default="https://www.medellin.gov.co/test")
     helena_timeout_s: float = Field(default=60.0)
     keyring_service: str = Field(default="Helena.API.Medellin")
-    helena_gateway_mode: Literal["fake", "real"] = Field(default="fake")
 
     # --- BD ------------------------------------------------------------------
     # Ver D-02 y ADR 0002. Si vacío, usa data/api_desidia.db en dev.
@@ -56,12 +53,7 @@ class Settings(BaseSettings):
         return self.db_url.replace("sqlite+aiosqlite://", "sqlite://")
 
 
-_settings: Settings | None = None
-
-
+@lru_cache
 def get_settings() -> Settings:
-    """Singleton. Se sobreescribe en tests con dependency_overrides."""
-    global _settings
-    if _settings is None:
-        _settings = Settings()
-    return _settings
+    """Singleton (cacheado). Se sobreescribe en tests con dependency_overrides."""
+    return Settings()

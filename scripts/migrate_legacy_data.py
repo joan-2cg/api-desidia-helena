@@ -1,25 +1,111 @@
-"""Traspasa datos de la BD legada a la BD reestructurada.
-
-⚠️  PENDIENTE Día 2 (Sábado 4 jul 2026).
-Ver docs/reference/Diseno_API_Integracion_Helena_Desidia.md §9.4 y
-app/infrastructure/persistence/CLAUDE.md §"Migración de datos legacy".
-
-Precondiciones:
-  1. La BD nueva ya existe con schema aplicado (`alembic upgrade head`).
-  2. Trabajar siempre sobre COPIA de C:\\RPA\\Inventario\\gestion_juridica.db,
-     nunca sobre el original.
-  3. Miguel revisa el script antes de correrlo sobre datos reales.
-
-Pasos:
-  1. Abrir BD vieja (readonly).
-  2. Leer Helena + Data_Proceso + Apoderados + Expediente_Helena.
-  3. Deduplicar. Normalizar fechas (TEXT → datetime UTC).
-  4. UPSERT masivo en las tablas nuevas por chunks de 500.
-  5. Reportar filas migradas por tabla + warnings de inconsistencias
-     (ej. nombres de abogado sin match a catálogo, procesos con múltiples
-     asignaciones activas).
-"""
 from __future__ import annotations
 
-# TODO(Día 2): implementar. Ver docstring para el plan.
-raise NotImplementedError("Pendiente Día 2. Ver docstring y el diseño §9.4.")
+import os
+import sys
+from pathlib import Path
+
+# Ancla la ejecución a la raíz del proyecto sin importar desde qué carpeta
+# se invoque el script (ej. `cd scripts && python migrate_legacy_data.py`).
+# Sin esto: (a) `import scripts.migrate_legacy...` falla porque Python solo
+# agrega la carpeta del script al sys.path, no la raíz; (b) `--source` y el
+# `.env`/`data/api_desidia.db` por defecto se resolverían relativos a la
+# carpeta equivocada.
+_RAIZ_PROYECTO = Path(__file__).resolve().parent.parent
+if str(_RAIZ_PROYECTO) not in sys.path:
+    sys.path.insert(0, str(_RAIZ_PROYECTO))
+os.chdir(_RAIZ_PROYECTO)
+
+try:
+    import argparse
+
+    from sqlalchemy import create_engine
+
+    from app.config import get_settings
+    from app.shared.logging import configure_logging, get_logger
+    from scripts.migrate_legacy.abogados import migrar_abogados
+    from scripts.migrate_legacy.asignaciones import migrar_asignaciones
+    from scripts.migrate_legacy.db import abrir_legacy
+    from scripts.migrate_legacy.documentos import migrar_documentos
+    from scripts.migrate_legacy.procesos import construir_mapa_asignacion_activa, migrar_procesos
+except ModuleNotFoundError as exc:
+    print(
+        f"[ERROR] Falta el módulo '{exc.name}'.\n"
+        "¿Activaste el entorno virtual? En PowerShell:\n"
+        "  .\\.venv\\Scripts\\Activate.ps1\n"
+        "Si no existe todavía, créalo primero:\n"
+        "  py -3.13 -m venv .venv\n"
+        "  .\\.venv\\Scripts\\Activate.ps1\n"
+        '  pip install -e ".[dev]"',
+        file=sys.stderr,
+    )
+    raise SystemExit(1) from exc
+
+log = get_logger(__name__)
+CHUNK_SIZE_DEFAULT = 500
+
+
+def _parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--source",
+        type=Path,
+        default=Path("gestion_juridica.db"),
+        help="Ruta a la copia de la BD legada (nunca el original, R-06).",
+    )
+    parser.add_argument("--chunk-size", type=int, default=CHUNK_SIZE_DEFAULT)
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Límite de procesos a migrar (para pruebas rápidas).",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Ejecuta todo pero revierte cada transacción (no persiste nada).",
+    )
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = _parse_args()
+
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+
+    configure_logging(get_settings().log_level)
+
+    if not args.source.exists():
+        raise SystemExit(f"No existe el archivo fuente: {args.source}")
+
+    log.info("migracion_iniciada", source=str(args.source), dry_run=args.dry_run)
+    legacy = abrir_legacy(args.source)
+    engine = create_engine(get_settings().db_url_sync, echo=False)
+
+    try:
+        reporte_abogados, cedulas_validas = migrar_abogados(
+            legacy, engine, args.chunk_size, args.dry_run
+        )
+        mapa_activa = construir_mapa_asignacion_activa(legacy, cedulas_validas)
+        reporte_procesos, procesos_migrados = migrar_procesos(
+            legacy, engine, args.chunk_size, args.dry_run, mapa_activa, args.limit
+        )
+        reporte_asignaciones = migrar_asignaciones(
+            legacy, engine, args.chunk_size, args.dry_run, cedulas_validas, procesos_migrados
+        )
+        reporte_documentos = migrar_documentos(
+            legacy, engine, args.chunk_size, args.dry_run, procesos_migrados
+        )
+    finally:
+        legacy.close()
+        engine.dispose()
+
+    print("\n" + "=" * 70)
+    print("REPORTE FINAL DE MIGRACIÓN" + (" (DRY RUN — nada se persistió)" if args.dry_run else ""))
+    print("=" * 70)
+    for reporte in (reporte_abogados, reporte_procesos, reporte_asignaciones, reporte_documentos):
+        reporte.imprimir()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,4 +1,5 @@
 """GET /health — semáforo verde/rojo para Desidia. CLAUDE.md §9."""
+
 from __future__ import annotations
 
 from typing import Annotated
@@ -17,5 +18,5 @@ async def health(
     return {
         "status": "ok",
         "version": "0.1.0",
-        "gateway_mode": settings.helena_gateway_mode,
+        "helena_base_url": settings.helena_base_url,
     }

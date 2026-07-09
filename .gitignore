@@ -50,12 +50,34 @@ Desktop.ini
 logs/*.log
 !logs/.gitkeep
 
-# Data local dev
 data/*.db
 data/*.sqlite
 !data/.gitkeep
 
-# Claude Code (config, comandos y docs de agentes - no versionar)
 .claude/
 CLAUDE.md
 **/CLAUDE.md
+docs/GUIA_CLAUDE_CODE.md
+
+gestion_juridica.db
+_check_tables.py
+
+
+*.md
+!/README.md
+!/CONTRIBUTING.md
+!/docs/architecture.md
+!/docs/glossary.md
+!/docs/runbook.md
+!/integrations/desidia_client/README.md
+
+
+
+docs/diario.md
+docs/estimacion_integracion_helena_*.md
+docs/reference/
+docs/CLAUDE.md
+docs/adr/**/*.md
+
+*.docx
+*.xlsx

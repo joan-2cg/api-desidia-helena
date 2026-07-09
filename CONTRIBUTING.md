@@ -1,17 +1,37 @@
 # Guía de contribución
 
-> Cómo aportar código, docs o correcciones a este proyecto. Léalo antes de tu primer PR.
+> Cómo aportar código, docs o correcciones a este proyecto. Léela antes de tu
+> primer cambio, se suba directo o pase por PR.
 
 ## Antes de empezar
 
-1. Leer el `README.md` completo.
-2. Leer el `CLAUDE.md` de la raíz — resumen del proyecto para nuevos entrantes.
-3. Leer el `CLAUDE.md` de la carpeta específica donde vayas a tocar (por ejemplo, si toca `app/domain/`, leer `app/domain/CLAUDE.md`).
-4. Revisar `docs/architecture.md` si el cambio impacta arquitectura.
+1. Lee el [`README.md`](README.md) completo — qué hace la API y cómo está
+   armada.
+2. Sigue [`docs/runbook.md`](docs/runbook.md) para instalar y correr la API
+   localmente — cada paso está verificado, debería funcionarte tal cual.
+3. Revisa [`docs/architecture.md`](docs/architecture.md) — capas, dirección
+   de dependencias entre ellas, y los patrones de diseño aplicados.
+4. Revisa [`docs/glossary.md`](docs/glossary.md) si algún término del
+   dominio jurídico o técnico no te es claro.
+
 
 ## Flujo de trabajo
 
-### 1. Crear branch desde `main`
+> **Estado actual del proyecto:**
+> Hoy todo el trabajo se hace directo sobre la rama compartida `feature`,
+> con commits pequeños y descriptivos, sin abrir una rama nueva por cada
+> cambio ni un PR por cada commit — el volumen y el plazo no lo justifican
+> todavía. Lo que **sí** protege la calidad en este modo es que cada push
+> a `feature` corre el mismo CI que correría un PR (`ruff`, `black`,
+> `mypy --strict`, `pytest`) — nada se sube sin pasar esos checks.
+>
+> El modelo de abajo (rama por cambio + PR + revisión) es el objetivo para
+> cuando el trabajo se reparta entre más de una persona, o cuando cambios
+> grandes/riesgosos ameriten una revisión antes de integrarse. Úsalo desde
+> ya si tu cambio es grande, riesgoso, o si hay más de una persona
+> trabajando en paralelo.
+
+### 1. Crear una rama desde `main` (para cambios grandes o en paralelo)
 
 ```powershell
 git checkout main
@@ -21,16 +41,19 @@ git checkout -b <tipo>/<descripcion-corta-kebab-case>
 
 Ejemplos:
 
-- `feat/sabana-endpoint-sync`
+- `feat/bootstrap-sse`
 - `fix/keyring-null-check`
-- `docs/adr-oauth2-migration`
 - `test/domain-asignaciones-property-based`
+- `docs/actualizar-runbook`
 
-### 2. Codificar en pequeños commits
+Si estás en el modo actual (solo, plazo apretado), sigue directo en
+`feature` y salta al paso 2.
 
-Un commit = un cambio lógicamente atómico. Preferir muchos commits pequeños a uno gigante.
+### 2. Codifica en commits pequeños
 
-Usa `git add -p` para commits selectivos (staging por parcela, no por archivo entero).
+Un commit = un cambio lógicamente atómico. Preferir varios commits chicos a
+uno gigante. Usa `git add -p` para hacer staging selectivo cuando un mismo
+archivo mezcla cambios de distinto tipo.
 
 ### 3. Mensajes de commit — Conventional Commits
 
@@ -40,8 +63,6 @@ Formato obligatorio:
 <tipo>(<scope>): <descripción corta imperativa en español>
 
 [cuerpo opcional explicando el porqué]
-
-[footer opcional con referencias a issues, ADRs]
 ```
 
 **Tipos permitidos:**
@@ -50,168 +71,169 @@ Formato obligatorio:
 |---|---|
 | `feat` | Nueva funcionalidad de usuario |
 | `fix` | Corrección de bug |
-| `docs` | Cambios sólo de documentación |
+| `docs` | Cambios solo de documentación |
 | `test` | Agregar o corregir tests |
 | `refactor` | Cambio de código sin afectar comportamiento externo |
-| `perf` | Mejora de performance |
-| `chore` | Cambios de tooling, build, deps sin impacto de código |
-| `style` | Formato (black, ruff) — casi nunca; los hooks los aplican |
-| `build` | Cambios en build system o dependencias |
-| `ci` | Cambios en CI/CD |
-| `revert` | Reverter un commit |
+| `perf` | Mejora de rendimiento |
+| `chore` | Tooling, build, dependencias, sin impacto de código |
+| `style` | Formato — casi nunca hace falta manual, `pre-commit`/CI lo aplican |
+| `build` | Cambios en el sistema de build o dependencias |
+| `ci` | Cambios en GitHub Actions u otra integración continua |
 
-**Scope** = paquete/módulo afectado en minúsculas: `sabana`, `expediente`, `helena`, `domain`, `docs`, `adr`, `alembic`, `deps`.
+**Scope** = paquete o módulo afectado, en minúsculas: `sabana`, `expediente`,
+`helena`, `domain`, `persistence`, `auth`, `readme`, `runbook`, `alembic`,
+`ci`, `deps`, `integrations`.
 
 **Ejemplos correctos:**
 
 ```
-feat(sabana): endpoint POST /sabana/sync con validación de cédula
-fix(auth): manejar keyring vacío sin excepción
-docs(adr): registrar decisión de migrar a OAuth2 en V2
-test(domain): property-based para reglas de asignación con hypothesis
-refactor(helena): extraer parsing de fecha a helper puro
+feat(sabana): endpoint POST /sabana/bootstrap con streaming SSE
+fix(persistence): renombrar tabla para evitar colisión con legado
+docs(readme): actualizar guia de instalacion verificada
+test(domain): property-based para reglas de asignacion con hypothesis
+refactor(helena): extraer parsing de fecha a un helper puro
 chore(deps): bump pydantic a 2.10
 ```
 
-**Ejemplos incorrectos** (rechazados en review):
+**Ejemplos incorrectos** (no pasan review):
 
 ```
 ❌ arreglos varios
 ❌ WIP
 ❌ Update main.py
 ❌ feat: cosas
-❌ FEAT(SABANA): endpoint (mayúsculas)
 ```
 
-### 4. Corre calidad de código antes de commitear
+### 4. Corre la calidad de código antes de comitear
 
-Los `pre-commit` hooks los corren automáticamente si están instalados (`pre-commit install`). Si no, hazlo manual:
+Si instalaste los hooks (`pre-commit install`, una sola vez), `ruff` y
+`ruff-format` corren automáticamente en cada commit. Para correr todo el
+set de verificaciones manualmente (lo mismo que corre el CI en GitHub):
 
 ```powershell
-ruff check app tests --fix
-black app tests
+ruff check app tests scripts --fix
+black app tests scripts
 mypy app
-pytest -q
+pytest -m "not real" --cov=app --cov-report=term-missing
 ```
 
-Todo debe pasar en verde. Si `mypy` marca un error nuevo, arréglalo — no `# type: ignore` a lo loco.
+Todo debe pasar en verde. Si `mypy` marca un error nuevo, arréglalo — nunca
+`# type: ignore` sin una razón documentada al lado.
 
-### 5. Push y Pull Request
+### 5. Push
+
+**Modo actual (directo en `feature`):**
 
 ```powershell
-git push -u origin <nombre-branch>
+git push origin feature
 ```
 
-Abre el PR en GitHub. En la descripción incluye:
+El CI corre automáticamente sobre ese push — revisa que quede en verde en
+GitHub Actions antes de dar el trabajo por terminado.
 
-- **Qué cambia** — resumen ejecutivo en 2-3 frases.
-- **Por qué** — el problema o requisito que resuelve. Referencia al RF, RNF o RN si aplica.
-- **Cómo probarlo** — pasos concretos para que Miguel valide.
-- **Screenshots** si hay cambios visibles (Swagger UI, etc.).
+**Modo con rama propia (cambio grande, riesgoso, o en paralelo con otra
+persona):**
+
+```powershell
+git push -u origin <nombre-de-tu-rama>
+```
+
+Abre el PR hacia `main` (o hacia `feature`, la que sea la rama de
+integración activa en ese momento). En la descripción incluye:
+
+- **Qué cambia** — resumen en 2-3 frases.
+- **Por qué** — el problema o requisito que resuelve.
+- **Cómo probarlo** — pasos concretos para que el revisor lo valide.
 - **Checklist** (ver abajo).
 
-### 6. Espera review
+### 6. CI automático + revisión
 
-**Miguel Villegas es el revisor por defecto.** Es mentoría más que aprobación — sus feedbacks son bienvenidos como aprendizaje. Espera cambios sugeridos en primera pasada; es normal.
+Cada push a `main`/`feature`, y cada Pull Request hacia `main`, dispara
+automáticamente el workflow de GitHub Actions (`.github/workflows/ci.yml`):
+`ruff`, `black --check`, `mypy --strict` y `pytest`. **Nada se da por
+terminado con el CI en rojo**, se haya abierto PR o no.
 
-Reglas duras:
+Cuando el cambio sí pasa por PR: **Miguel Villegas es el revisor humano por
+defecto**. Es mentoría más que aprobación formal — espera comentarios y
+cambios sugeridos en la primera pasada, es parte normal del proceso.
 
-- **No merge directo a `main`.** Todo por PR.
-- **No self-merge.** Espera aprobación explícita de Miguel.
-- **Squash merge preferido.** Un PR = un commit en `main`.
+Reglas duras cuando hay PR abierto:
 
-## Checklist antes de abrir PR
+- **Nada de merge directo a `main`** sin pasar por PR.
+- **Nada de self-merge** — espera aprobación explícita.
+- **Squash merge preferido** — un PR se convierte en un commit limpio en
+  `main`.
 
-Marcar todos:
+El merge final de `feature` hacia `main` (cerrando un ciclo de trabajo)
+**siempre** pasa por PR y revisión, incluso si los commits individuales
+dentro de `feature` no la tuvieron uno por uno.
 
-- [ ] `pytest` pasa en verde.
-- [ ] `ruff check app tests` sin errores.
+## Checklist antes de dar un cambio por terminado (con o sin PR)
+
+- [ ] `pytest -m "not real"` pasa en verde localmente.
+- [ ] `ruff check app tests scripts` sin errores.
+- [ ] `black --check app tests scripts` sin cambios pendientes.
 - [ ] `mypy app` sin errores nuevos.
-- [ ] Cobertura no baja (`pytest --cov=app`).
-- [ ] Docstrings en las funciones/clases nuevas.
-- [ ] Si toca arquitectura: nuevo ADR en `docs/adr/NNNN-titulo.md`.
-- [ ] Si toca la BD: migración Alembic generada con `alembic revision --autogenerate`.
-- [ ] `docs/diario.md` actualizado si el cambio es significativo.
+- [ ] La cobertura no bajó (`pytest --cov=app --cov-report=term-missing`).
+- [ ] Docstrings en español (estilo Google) en las funciones/clases nuevas.
+- [ ] Si el cambio toca la base de datos: migración Alembic generada con
+      `alembic revision --autogenerate -m "descripcion"`, revisada a mano
+      (el autogenerate no siempre acierta con SQLite).
+- [ ] Si el cambio toca `main2.py`/`api_client.py` de Control Desidia
+      (fuera de este repo): actualiza también la copia de referencia en
+      `integrations/desidia_client/` y su `README.md`.
 - [ ] Mensaje de commit sigue Conventional Commits.
-- [ ] PR describe el "qué" y el "por qué".
+- [ ] Si hay PR abierto, su descripción explica el "qué" y el "por qué", no solo el "qué".
 
 ## Reglas de arquitectura no negociables
 
-1. **Direcciones de dependencia** (ver `docs/architecture.md`):
-   - `domain` no importa de nadie.
-   - `application` no importa de `infrastructure` ni `interfaces`.
-   - `infrastructure` no importa de `application` ni `interfaces`.
+1. **Dirección de dependencias** (detalle en `docs/architecture.md`):
+   - `domain` no importa de ninguna otra capa de `app`.
+   - `application` no importa de `infrastructure` ni de `interfaces`.
+   - `infrastructure` no importa de `application` ni de `interfaces`.
+   - Si `ruff`/`mypy` marcan una violación de este tipo, la solución nunca
+     es silenciar el linter — es rediseñar dónde vive el código.
 
-2. **Nunca**:
-   - Guardar credenciales en `.env` versionado, código o CSV.
-   - Loguear PII (cédulas, correos, nombres) en texto claro.
-   - `raise Exception(...)` — usar excepciones tipadas del dominio.
-   - `raise HTTPException(...)` fuera de `interfaces/http/errors.py`.
-   - `# type: ignore` sin comentario explicativo del porqué.
-   - Modificar `main2.py` de Desidia (hasta el Día 5 del roadmap).
-   - Comitear archivos `.db`, `.sqlite`, `logs/*.log`, `.venv/`.
+2. **Nunca:**
+   - Guardar credenciales en `.env` versionado, en código, o en CSV.
+   - Loguear PII (cédulas, correos, nombres) en texto claro — usar el
+     processor de redacción de `app/shared/logging.py`.
+   - `raise Exception(...)` genérico — usar las excepciones tipadas de
+     `app/domain/exceptions.py`.
+   - `raise HTTPException(...)` fuera de `app/interfaces/http/errors.py` —
+     las excepciones del dominio se traducen ahí, en un solo lugar.
+   - `# type: ignore` sin un comentario que explique por qué es necesario.
+   - Comitear archivos `.db`, `.sqlite`, `logs/*.log`, o el `.venv/`.
 
-3. **Siempre**:
-   - Tests para código nuevo.
-   - Docstrings en español.
-   - Type hints estrictos (`mypy --strict`).
-   - Fechas timezone-aware (`datetime` con `tzinfo`).
-
-## Cómo crear un ADR
-
-Un Architecture Decision Record documenta una decisión arquitectónica y por qué. Ver `docs/adr/` para ejemplos.
-
-```powershell
-# Contar existentes
-ls docs/adr/*.md | measure -Line
-
-# Crear el siguiente (ejemplo: si existen hasta 0002, el próximo es 0003)
-copy docs/adr/0001-anti-corruption-layer.md docs/adr/0003-titulo-kebab-case.md
-```
-
-Estructura mínima:
-
-- **Estado** — Propuesta / Aceptada / Rechazada / Deprecada.
-- **Contexto** — problema y restricciones.
-- **Decisión** — qué se decidió.
-- **Consecuencias** — trade-offs, impacto en código.
-
-## Cómo actualizar la documentación
-
-Cualquier archivo `.md` que quede desactualizado es un bug. Reglas:
-
-- Cambios de arquitectura → actualizar `docs/architecture.md` **en el mismo PR** que el código.
-- Nuevos términos del dominio → agregar a `docs/glossary.md`.
-- Decisiones grandes → ADR nuevo.
-- Estado del proyecto → `docs/diario.md`.
+3. **Siempre:**
+   - Tests para código nuevo — dominio ≥80% de cobertura, aplicación ≥70%,
+     global ≥50%.
+   - Type hints estrictos (`mypy --strict` sin errores).
+   - Fechas timezone-aware (`datetime` con `tzinfo`, nunca ingenuo).
+   - Idempotencia en cualquier operación de sincronización o escritura
+     masiva — correrla dos veces debe dar el mismo resultado.
 
 ## Cómo reportar un problema
 
-Antes de abrir un issue:
+Antes de abrir un issue en GitHub:
 
-1. Buscar issues existentes por si ya está reportado.
-2. Verificar contra `docs/runbook.md` si es problema operativo.
-3. Preparar un reproductor mínimo.
+1. Verifica si ya hay un issue abierto para lo mismo.
+2. Revisa [`docs/runbook.md`](docs/runbook.md) si parece un problema
+   operativo (la API no arranca, un endpoint responde distinto a lo
+   esperado, etc.).
+3. Prepara un reproductor mínimo — el comando exacto que falla, no una
+   descripción general.
 
-En el issue incluir:
+En el issue incluye:
 
 - Comando exacto ejecutado.
-- Output completo (stack trace si hay).
-- Versión de Python (`py -3.13 --version`).
+- Salida completa (incluyendo el traceback si lo hay).
+- Versión de Python (`python --version`).
 - Sistema operativo.
-- Contenido de `.env` (sin credenciales).
-
-## Preguntas
-
-Antes de preguntar a Miguel o al equipo Helena:
-
-1. Buscar en `docs/reference/`.
-2. Buscar en `docs/adr/` — puede haber una decisión previa.
-3. Buscar en el `docs/diario.md`.
-4. Buscar en el glosario.
-
-Si aún no está claro, preguntar por Teams. Registrar la pregunta en `CLAUDE.md` sección "Preguntas abiertas" para que quede rastreable.
+- Contenido de tu `.env` **sin credenciales** (solo las rutas/URLs
+  configuradas).
 
 ---
 
-*Guía versión 1.0 · 3 jul 2026*
+*Guía actualizada para reflejar el estado del proyecto tras la primera
+integración funcional con Helena y la activación de CI en GitHub Actions.*

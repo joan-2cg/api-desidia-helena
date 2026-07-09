@@ -42,6 +42,9 @@ include = ["app*"]
 asyncio_mode = "auto"
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+markers = [
+    "real: ejercita el ambiente test REAL de Helena (red + credenciales en keyring, ver ADR-0007). Se salta limpio si no hay credenciales.",
+]
 
 [tool.coverage.run]
 source = ["app"]
@@ -50,14 +53,20 @@ omit = ["app/infrastructure/persistence/migrations/*"]
 [tool.black]
 line-length = 100
 target-version = ["py313"]
+extend-exclude = "integrations/desidia_client"
 
 [tool.ruff]
 line-length = 100
 target-version = "py313"
+extend-exclude = ["integrations/desidia_client"]
 
 [tool.ruff.lint]
 select = ["E","F","I","N","UP","B","A","C4","SIM","RET","ARG","PL","RUF"]
-ignore = ["PLR0913"]
+# PLR0913: use cases y gateways reciben varios parámetros por diseño (puertos + primitivos).
+# N818: excepciones de dominio siguen la convención en español del proyecto (ProcesoNoEncontrado,
+# no ProcesoNoEncontradoError) — ver app/domain/exceptions.py. Renombrar rompería todas las
+# referencias en app/interfaces/http/errors.py y los tests sin ganancia real.
+ignore = ["PLR0913", "N818"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["PLR2004", "S101"]
