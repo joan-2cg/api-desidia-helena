@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.config import get_settings
+from app.infrastructure.persistence.database import get_session
 from app.infrastructure.persistence.models import Base
 from app.main import app
 
@@ -44,14 +45,31 @@ async def in_memory_session() -> AsyncIterator[AsyncSession]:
 
 
 @pytest.fixture
-def client() -> TestClient:
-    """TestClient con `X-Desidia-Client` ya puesto (D-05, `ClientHeaderMiddleware`).
+def client(in_memory_session: AsyncSession) -> AsyncIterator[TestClient]:
+    """TestClient con `X-Desidia-Client` ya puesto (D-05, `ClientHeaderMiddleware`)
+    y `get_session` sobreescrito hacia una BD SQLite en memoria aislada por
+    test, con el schema ya aplicado.
+
+    Sin esto, la app usaba su `get_session` real (lee `DB_PATH` de `.env`) —
+    localmente eso "funcionaba" solo porque `.env` apuntaba a una base real
+    ya migrada, pero en CI (checkout limpio, sin `.env`, sin ninguna BD
+    creada) fallaba con `no such table: procesos` en cualquier test que
+    tocara la BD. Ver tests/CLAUDE.md: nunca la BD real de
+    desarrollo/producción, siempre in-memory o fixture temporal.
 
     Todo test e2e que llame `/api/v1/*` debe usar este fixture en vez de
-    `TestClient(app)` directo, o el middleware lo rechaza con 403.
+    `TestClient(app)` directo, o el middleware lo rechaza con 403. Para
+    sembrar datos previos a la llamada HTTP, usa el fixture
+    `in_memory_session` directamente — es la misma sesión que ve la API.
     """
+
+    async def _get_session_override() -> AsyncIterator[AsyncSession]:
+        yield in_memory_session
+
+    app.dependency_overrides[get_session] = _get_session_override
     settings = get_settings()
-    return TestClient(app, headers={"X-Desidia-Client": settings.allowed_client})
+    yield TestClient(app, headers={"X-Desidia-Client": settings.allowed_client})
+    app.dependency_overrides.pop(get_session, None)
 
 
 @pytest.fixture
