@@ -3,9 +3,10 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Security
 
 from app.config import get_settings
+from app.interfaces.http.dependencies import x_desidia_client_scheme
 from app.interfaces.http.errors import register_exception_handlers
 from app.interfaces.http.middleware import AuditLogMiddleware, ClientHeaderMiddleware
 from app.interfaces.http.routers import auth, expediente, health, sabana, sync_status
@@ -47,8 +48,21 @@ app.add_middleware(ClientHeaderMiddleware)
 app.add_middleware(AuditLogMiddleware)
 
 # Routers montados. Health en raíz para simplicidad del semáforo de Desidia.
+# `dependencies=[Security(x_desidia_client_scheme)]` en los de /api/v1 no
+# valida nada (auto_error=False) — solo hace que Swagger UI muestre el
+# header X-Desidia-Client como campo y habilite el botón "Authorize". La
+# validación real sigue siendo exclusiva de ClientHeaderMiddleware.
+_requiere_client_header = [Security(x_desidia_client_scheme)]
 app.include_router(health.router, tags=["meta"])
-app.include_router(auth.router, prefix="/api/v1", tags=["auth"])
-app.include_router(expediente.router, prefix="/api/v1", tags=["expediente"])
-app.include_router(sabana.router, prefix="/api/v1", tags=["sabana"])
-app.include_router(sync_status.router, prefix="/api/v1", tags=["sync"])
+app.include_router(
+    auth.router, prefix="/api/v1", tags=["auth"], dependencies=_requiere_client_header
+)
+app.include_router(
+    expediente.router, prefix="/api/v1", tags=["expediente"], dependencies=_requiere_client_header
+)
+app.include_router(
+    sabana.router, prefix="/api/v1", tags=["sabana"], dependencies=_requiere_client_header
+)
+app.include_router(
+    sync_status.router, prefix="/api/v1", tags=["sync"], dependencies=_requiere_client_header
+)

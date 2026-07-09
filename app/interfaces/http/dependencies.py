@@ -4,6 +4,7 @@ from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import Depends
+from fastapi.security import APIKeyHeader
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.use_cases.get_expediente import GetExpediente
@@ -22,6 +23,24 @@ from app.infrastructure.persistence.repositories.proceso_repository import (
 from app.infrastructure.persistence.repositories.sync_job_repository import (
     SqliteSyncJobRepository,
 )
+
+x_desidia_client_scheme = APIKeyHeader(
+    name="X-Desidia-Client",
+    auto_error=False,
+    description=(
+        "Identifica a Control Desidia como cliente autorizado (D-05). "
+        "El valor real se valida en ClientHeaderMiddleware, no aquí — esta "
+        "dependencia solo existe para que Swagger UI muestre el campo y el "
+        "botón 'Authorize', ya que un middleware no aparece en el schema "
+        "OpenAPI por defecto."
+    ),
+)
+"""Declarado como Security scheme puramente para documentación (Swagger UI).
+
+`auto_error=False` porque la validación real y el 403 siguen viviendo en
+`ClientHeaderMiddleware` — una sola fuente de verdad para el rechazo, esto
+solo hace que el header sea *visible* como parámetro en /docs.
+"""
 
 
 def get_helena_gateway(
